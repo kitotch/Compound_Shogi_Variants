@@ -395,17 +395,18 @@ function is_legal_move(board, hand, turn, rule, move) {
         if (pawn_count[0] >= 2 || pawn_count[1] >= 2) return false;
     }
     const moves = gen_moves(new_board, new_hand, new_turn, rule, false);
-    if (moves.length === 0 && is_drop && dropped_piece == "pawn") {
+    const is_check = checkCheck(new_board, new_hand, new_turn, rule);
+    if (is_check && moves.length === 0 && is_drop && dropped_piece == "pawn") {
         return false;
     }
-    return !checkCheck(new_board, new_hand, new_turn, rule);
+    return is_check;
 }
 
 function checkCheck(board, hand, turn, rule) {
     const moves = gen_moves(board, hand, turn, rule, false);
     for (const move of moves) {
         const [new_x, new_y] = [move[3], move[4]];
-        if (new_board[new_x][new_y]["piece"] === "king") return true;
+        if (board[new_x][new_y]["piece"] === "king") return true;
     }
     return false;
 }
@@ -422,12 +423,12 @@ function is_game_over(board, hand, turn, rule) {
                 break;
             }
             case "Check": {
-                if (checkCheck(board, hand, turn, rule)) return turn;
+                if (checkCheck(board, hand, turn, rule)) return 1 - turn;
                 break;
             }
             case "N-Check": {
-                if (checkCheck(board, hand, turn, rule)) rule["winning"]["N-Check"]["count"][turn]++;
-                if (rule["winning"]["N-Check"]["count"][turn] >= rule["winning"]["N-Check"]["need"]) return turn;
+                if (checkCheck(board, hand, turn, rule)) item["count"][turn]++;
+                if (item["count"][turn] >= item["need"]) return 1 - turn;
                 break;
             }
             case "Try": {
@@ -437,9 +438,9 @@ function is_game_over(board, hand, turn, rule) {
                 } else {
                     [x, y] = item["square"];
                 }
-                if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) return turn;
+                if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) return 1;
                 let [x1, y1] = [board_size_x - 1 - x, board_size_y - 1 - y];
-                if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) return 1 - turn;
+                if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) return 0;
                 break;
             }
         }
