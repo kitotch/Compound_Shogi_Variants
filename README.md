@@ -24,4 +24,4 @@
 ## decodeSFEN(sfen)
 - 本将棋の駒種を使っているsfenならパース可能
 # その他
-- promotion, non_promotion, board_size_x, board_size_yはグローバル変数になっている
+- promotion, non_promotion, board_size_x, board_size_yはグローバル変数になっているので注意
