@@ -399,7 +399,7 @@ function is_legal_move(board, hand, turn, rule, move) {
     if (is_check && moves.length === 0 && is_drop && dropped_piece == "pawn") {
         return false;
     }
-    return is_check;
+    return !is_check;
 }
 
 function checkCheck(board, hand, turn, rule) {
