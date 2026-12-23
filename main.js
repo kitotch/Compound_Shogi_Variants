@@ -393,7 +393,7 @@ function checkCheck(board, hand, turn, rule) {
 
 function get_winner(turn, winner) {
     if (winner === "draw") {
-        return -1;
+        return 2;
     } else if (winner === "current") {
         return turn;
     } else if (winner === "opponent") {
@@ -407,20 +407,20 @@ function is_game_over(board, hand, turn, rule) {
     for (const item of rule["winning"]) {
         switch (item["type"]) {
             case "Mate": {
-                if (checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) winner[get_winner(turn, item["winner"] ?? turn)] = true;
+                if (checkCheck(board, hand, turn, rule) && gen_moves(board, hand, 1 - turn, rule).length === 0) winner[get_winner(turn, item["winner"] ?? turn)] = true;
                 break;
             }
             case "Stalemate": {
-                if (!checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) winner[get_winner(turn, item["winner"] ?? 2)] = true;
+                if (!checkCheck(board, hand, turn, rule) && gen_moves(board, hand, 1 - turn, rule).length === 0) winner[get_winner(turn, item["winner"] ?? 2)] = true;
                 break;
             }
             case "Check": {
-                if (checkCheck(board, hand, turn, rule)) winner[get_winner(turn, item["winner"] ?? 1 - turn)] = true;
+                if (checkCheck(board, hand, turn, rule)) winner[get_winner(turn, item["winner"] ?? turn)] = true;
                 break;
             }
             case "N-Check": {
                 if (checkCheck(board, hand, turn, rule)) item["count"][turn]++;
-                if (item["count"][turn] >= item["need"]) winner[get_winner(turn, item["winner"] ?? 1 - turn)] = true;
+                if (item["count"][turn] >= item["need"]) winner[get_winner(turn, item["winner"] ?? turn)] = true;
                 break;
             }
             case "Try": {
