@@ -220,7 +220,7 @@ function get_rule_delta(item, turn) {
             from = opponent;
             delta.push([0, 1], [0, -1]);
             break;
-        case "JuJimen":
+        case "Jujimen":
             from = opponent;
             delta.push([0, 1], [0, -1], [1, 0], [-1, 0]);
             break;
