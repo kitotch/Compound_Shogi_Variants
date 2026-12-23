@@ -372,8 +372,8 @@ function is_legal_move(board, hand, turn, rule, move) {
         }
         if (pawn_count[0] >= 2 || pawn_count[1] >= 2) return false;
     }
-    is_check = checkCheck(new_board, new_hand, new_turn, rule);
-    if (is_check && is_drop && dropped_piece === "pawn") {
+    const is_check = checkCheck(new_board, new_hand, new_turn, rule);
+    if (is_check && move["is_drop"] && move["dropped_piece"] === "pawn") {
         const moves = gen_moves(new_board, new_hand, new_turn, rule);
         if (moves.length === 0) {
             return false;
