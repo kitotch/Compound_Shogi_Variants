@@ -415,11 +415,11 @@ function is_game_over(board, hand, turn, rule) {
     for (const item of rule["winning"]) {
         switch (item["type"]) {
             case "Mate": {
-                if (checkCheck(board, hand, turn, rule) && gen_moves(board, hand, turn, rule).length === 0) return 1 - turn;
+                if (checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) return 1 - turn;
                 break;
             }
             case "Stalemate": {
-                if (!checkCheck(board, hand, turn, rule) && gen_moves(board, hand, turn, rule).length === 0) return -1;
+                if (!checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) return -1;
                 break;
             }
             case "Check": {
