@@ -10,6 +10,42 @@ function betza_to_vector_moves(betza_moves) {
     const betza_atomic = {"W": [0, 1], "F": [1, 1], "D": [0, 2],"N": [1, 2], "A": [2, 2], "H": [0, 3], "C": [1, 3], "Z": [2, 3], "G": [3, 3]};
     const replace = {"R": ["WW"], "B": ["FF"], "Q": ["WW", "FF"], "K": ["W", "F"]};
     let pieces_move = {};
+    function betza_parse(is_rider, prefixes, atomic_str) {
+        const [move_x, move_y] = betza_atomic[atomic_str];
+        let set1 = new Set();
+        for (const i of [-1, 1]) {
+            for (const j of [-1, 1]) {
+                const [x1, y1] = [move_x * i, move_y * j];
+                const str1 = JSON.stringify({"delta": [x1, y1], "move_type": is_rider ? "rider" : "leaper"});
+                if (prefixes.length === 0) {
+                    set1.add(str1);
+                }
+                if (y1 < 0 && prefixes.includes("f")) {
+                    set1.add(str1);
+                }
+                if (y1 < 0 && Math.abs(y1) > Math.abs(x1) && prefixes.includes("ff")) {
+                    set1.add(str1);
+                }
+                const [x2, y2] = [move_y * i, move_x * j];
+                const str2 = JSON.stringify({"delta": [x2, y2], "move_type": is_rider ? "rider" : "leaper"});
+                if (prefixes.length === 0) {
+                    set1.add(str2);
+                }
+                if (y2 < 0 && prefixes.includes("f")) {
+                    set1.add(str2);
+                }
+                if (y2 < 0 && Math.abs(y2) > Math.abs(x2) && prefixes.includes("ff")) {
+                    set1.add(str2);
+                }
+            }
+        }
+        let lst = [];
+        for (const str of set1) {
+            const obj = JSON.parse(str);
+            lst.push(obj);
+        }
+        return lst
+    }
     for (const [piece_name, piece_betza] of Object.entries(betza_moves)) {
         let piece_betza_replaced_arr = [];
         let prefix1 = "";
@@ -39,54 +75,23 @@ function betza_to_vector_moves(betza_moves) {
         let prefix = "";
         let flag = false;
         let flag2 = false;
-        let flag_str = "";
+        let atomic_str = "";
         for (const s of piece_betza_replaced) {
             if (flag) {
-                const is_rider = s === flag_str;
+                const is_rider = s === atomic_str;
                 if (prefix !== "") {
                     prefixes.push(prefix);
                 }
                 prefix = "";
-                const [move_x, move_y] = betza_atomic[flag_str];
-                let set1 = new Set();
-                for (const i of [-1, 1]) {
-                    for (const j of [-1, 1]) {
-                        const [x1, y1] = [move_x * i, move_y * j];
-                        const str1 = JSON.stringify({"delta": [x1, y1], "move_type": is_rider ? "rider" : "leaper"});
-                        if (prefixes.length === 0) {
-                            set1.add(str1);
-                        }
-                        if (y1 < 0 && prefixes.includes("f")) {
-                            set1.add(str1);
-                        }
-                        if (y1 < 0 && Math.abs(y1) > Math.abs(x1) && prefixes.includes("ff")) {
-                            set1.add(str1);
-                        }
-                        const [x2, y2] = [move_y * i, move_x * j];
-                        const str2 = JSON.stringify({"delta": [x2, y2], "move_type": is_rider ? "rider" : "leaper"});
-                        if (prefixes.length === 0) {
-                            set1.add(str2);
-                        }
-                        if (y2 < 0 && prefixes.includes("f")) {
-                            set1.add(str2);
-                        }
-                        if (y2 < 0 && Math.abs(y2) > Math.abs(x2) && prefixes.includes("ff")) {
-                            set1.add(str2);
-                        }
-                    }
-                }
+                pieces_move[piece_name]["move"].push(...betza_parse(is_rider, prefixes, atomic_str));
                 prefixes = [];
-                for (const str of set1) {
-                    const obj = JSON.parse(str);
-                    pieces_move[piece_name]["move"].push(obj);
-                }
                 flag = false;
-                flag2 = s === flag_str;
+                flag2 = s === atomic_str;
             }
             if (isupper(s)) {
                 if (!flag2) {
                     flag = true;
-                    flag_str = s;
+                    atomic_str = s;
                 }
                 flag2 = false;
             } else {
@@ -103,39 +108,7 @@ function betza_to_vector_moves(betza_moves) {
                 prefixes.push(prefix);
             }
             prefix = "";
-            const [move_x, move_y] = betza_atomic[flag_str];
-            let set1 = new Set();
-            for (const i of [-1, 1]) {
-                for (const j of [-1, 1]) {
-                    const [x1, y1] = [move_x * i, move_y * j];
-                    const str1 = JSON.stringify({"delta": [x1, y1], "move_type": is_rider ? "rider" : "leaper"});
-                    if (prefixes.length === 0) {
-                        set1.add(str1);
-                    }
-                    if (y1 < 0 && prefixes.includes("f")) {
-                        set1.add(str1);
-                    }
-                    if (y1 < 0 && Math.abs(y1) > Math.abs(x1) && prefixes.includes("ff")) {
-                        set1.add(str1);
-                    }
-                    const [x2, y2] = [move_y * i, move_x * j];
-                    const str2 = JSON.stringify({"delta": [x2, y2], "move_type": is_rider ? "rider" : "leaper"});
-                    if (prefixes.length === 0) {
-                        set1.add(str2);
-                    }
-                    if (y2 < 0 && prefixes.includes("f")) {
-                        set1.add(str2);
-                    }
-                    if (y2 < 0 && Math.abs(y2) > Math.abs(x2) && prefixes.includes("ff")) {
-                        set1.add(str2);
-                    }
-                }
-            }
-            prefixes = [];
-            for (const str of set1) {
-                const obj = JSON.parse(str);
-                pieces_move[piece_name]["move"].push(obj);
-            }
+            pieces_move[piece_name]["move"].push(...betza_parse(is_rider, prefixes, atomic_str));
         }
     }
     return pieces_move;
@@ -151,9 +124,9 @@ function leaper_moves(board, turn, x, y, delta) {
     const y1 = y + dy;
     let moves = [];
     if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && board[x1][y1]["color"] !== turn) {
-        moves.push([x, y, false, x1, y1, null, false]);
+        moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
         if ((turn === 1 && (y1 < 3 || y < 3) || turn === 0 && (y1 >= board_size_y - 3 || y >= board_size_y - 3)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
-            moves.push([x, y, false, x1, y1, null, true]);
+            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
         }
     }
     return moves;
@@ -169,18 +142,18 @@ function rider_moves(board, turn, x, y, delta) {
     let y1 = y + dy;
     let moves = [];
     while (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && board[x1][y1]["color"] === -1) {
-        moves.push([x, y, false, x1, y1, null, false]);
+        moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
         if ((turn === 1 && (y1 < 3 || y < 3) || turn === 0 && (y1 >= board_size_y - 3 || y >= board_size_y - 3)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
-            moves.push([x, y, false, x1, y1, null, true]);
+            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
         }
         x1 += dx;
         y1 += dy;
     }
     if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
         if (board[x1][y1]["color"] !== turn) {
-            moves.push([x, y, false, x1, y1, null, false]);
+            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
             if ((turn === 1 && (y1 < 3 || y < 3) || turn === 0 && (y1 >= board_size_y - 3 || y >= board_size_y - 3)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
-                moves.push([x, y, false, x1, y1, null, true]);
+                moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
             }
         }
     }
@@ -304,7 +277,7 @@ function gen_moves(board, hand, turn, rule, legal_res = true) {
             for (const [piece, num] of Object.entries(hand[turn])) {
                 let flag1 = true;
                 if (num > 0 && flag1 && board[x][y]["color"] === -1) {
-                    moves.push([-1, -1, true, x, y, piece, false]);
+                    moves.push({"is_drop": true, "new_x": x, "new_y": y, "dropped_piece": piece});
                 }
             }
         }
@@ -314,31 +287,31 @@ function gen_moves(board, hand, turn, rule, legal_res = true) {
         for (const move of moves) {
             if (is_legal_move(board, hand, turn, rule, move)) legal_moves.push(move);
         }
-        let legal_moves_set = new Set();
-        for (const move of legal_moves) {
-            legal_moves_set.add(JSON.stringify(move));
-        }
-        let legal_moves_1 = [];
-        for (const move of legal_moves_set) {
-            legal_moves_1.push(JSON.parse(move));
-        }
+        let legal_moves_1 = dedupeObjects(legal_moves);
         return legal_moves_1;
     }
-    let moves_set = new Set();
-    for (const move of moves) {
-        moves_set.add(JSON.stringify(move));
-    }
-    let moves_1 = [];
-    for (const move of moves_set) {
-        moves_1.push(JSON.parse(move));
-    }
+    let moves_1 = dedupeObjects(moves);
     return moves_1;
 }
 
-function is_legal_move(board, hand, turn, rule, move) {
+function dedupeObjects(arr) {
+    const seen = new Map();
+    for (const obj of arr) {
+        const Key = JSON.stringify(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+        if (!seen.has(Key)) {
+            seen.set(Key, obj);
+        }
+    }
+    return [...seen.values()];
+}
+
+
+function make_move(board, hand, turn, move) {
+    const move_key = ["old_x", "old_y", "is_drop", "new_x", "new_y", "dropped_piece", "is_promotion"];
     let new_board = structuredClone(board);
     let new_hand = structuredClone(hand);
-    const [old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion] = move;
+    let move_lst = [...move_key.map((key) => (move[key]))];
+    const [old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion] = move_lst;
     if (is_drop) {
         if (new_board[new_x][new_y]["color"] !== -1) return false;
         new_board[new_x][new_y] = {"piece": dropped_piece, "color": turn};
@@ -359,6 +332,11 @@ function is_legal_move(board, hand, turn, rule, move) {
         new_board[old_x][old_y] = {"piece": -1, "color": -1};
     }
     let new_turn = 1 - turn;
+    return [new_board, new_hand, new_turn];
+}
+
+function is_legal_move(board, hand, turn, rule, move) {
+    let [new_board, new_hand, new_turn] = make_move(board, hand, turn, move);
     for (let x = 0; x < board_size_x; x++) {
         let pawn_count = [0, 0];
         for (let y = 0; y < board_size_y; y++) {
@@ -394,10 +372,12 @@ function is_legal_move(board, hand, turn, rule, move) {
         }
         if (pawn_count[0] >= 2 || pawn_count[1] >= 2) return false;
     }
-    const moves = gen_moves(new_board, new_hand, new_turn, rule, false);
-    const is_check = checkCheck(new_board, new_hand, new_turn, rule);
-    if (is_check && moves.length === 0 && is_drop && dropped_piece == "pawn") {
-        return false;
+    is_check = checkCheck(new_board, new_hand, new_turn, rule);
+    if (is_check && is_drop && dropped_piece === "pawn") {
+        const moves = gen_moves(new_board, new_hand, new_turn, rule);
+        if (moves.length === 0) {
+            return false;
+        }
     }
     return !is_check;
 }
@@ -405,30 +385,42 @@ function is_legal_move(board, hand, turn, rule, move) {
 function checkCheck(board, hand, turn, rule) {
     const moves = gen_moves(board, hand, turn, rule, false);
     for (const move of moves) {
-        const [new_x, new_y] = [move[3], move[4]];
+        const [new_x, new_y] = [move["new_x"], move["new_y"]];
         if (board[new_x][new_y]["piece"] === "king") return true;
     }
     return false;
 }
 
+function get_winner(turn, winner) {
+    if (winner === "draw") {
+        return -1;
+    } else if (winner === "current") {
+        return turn;
+    } else if (winner === "opponent") {
+        return 1 - turn;
+    }
+    return;
+}
+
 function is_game_over(board, hand, turn, rule) {
+    let winner = [false, false, false];
     for (const item of rule["winning"]) {
         switch (item["type"]) {
             case "Mate": {
-                if (checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) return 1 - turn;
+                if (checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) winner[get_winner(turn, item["winner"] ?? turn)] = true;
                 break;
             }
             case "Stalemate": {
-                if (!checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) return -1;
+                if (!checkCheck(board, hand, 1 - turn, rule) && gen_moves(board, hand, turn, rule).length === 0) winner[get_winner(turn, item["winner"] ?? 2)] = true;
                 break;
             }
             case "Check": {
-                if (checkCheck(board, hand, turn, rule)) return 1 - turn;
+                if (checkCheck(board, hand, turn, rule)) winner[get_winner(turn, item["winner"] ?? 1 - turn)] = true;
                 break;
             }
             case "N-Check": {
                 if (checkCheck(board, hand, turn, rule)) item["count"][turn]++;
-                if (item["count"][turn] >= item["need"]) return 1 - turn;
+                if (item["count"][turn] >= item["need"]) winner[get_winner(turn, item["winner"] ?? 1 - turn)] = true;
                 break;
             }
             case "Try": {
@@ -438,14 +430,24 @@ function is_game_over(board, hand, turn, rule) {
                 } else {
                     [x, y] = item["square"];
                 }
-                if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) return 1;
+                if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) winner[get_winner(turn, item["winner"] ?? 1)] = true;
                 let [x1, y1] = [board_size_x - 1 - x, board_size_y - 1 - y];
-                if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) return 0;
+                if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) winner[get_winner(turn, item["winner"] ?? 0)] = true;
                 break;
             }
         }
     }
-    return;
+    if (winner[2]) {
+        return -1;
+    } else if (winner[0] && !winner[1]) {
+        return 0;
+    } else if (!winner[0] && winner[1]) {
+        return 1;
+    } else if (winner[0] && winner[1]) {
+        return -1;
+    } else {
+        return;
+    }
 }
 
 function decodeSFEN(sfen) {
