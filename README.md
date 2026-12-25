@@ -1,28 +1,3 @@
-# 現在実装している関数
-## betza_to_vector_moves(betza_moves)
-- 駒名とbetza's funny notationのObjectから駒名と移動方法を返す
-  - 引数にないpromotionとnon_promotionも使っているので注意
-- 対応している記法
-  - 基本原子 W F D N A H C Z G R B Q K
-  - 修飾子 f ff
-## leaper_moves(board, turn, x, y, delta)
-- 歩、桂、銀のようなleaperの移動可能地点を返す
-## rider_moves(board, turn, x, y, delta)
-- 香、角、飛のようなriderの移動可能地点を返す
-## get_rule_delta(item, turn)
-- 利きを借りる駒の所属と相対位置を返す
-## gen_moves(board, hand, turn, rule, legal_res = true)
-- 局面とルールから指せる手を返す
-  - legal_res = trueなら合法手のみ、
-  - legal_res = falseなら王手放置の反則を無視して指せる手も含む
-## is_legal_move(board, hand, turn, rule, move)
-- moveが合法手か返す
-## checkCheck(board, hand, turn, rule)
-- 局面で相手玉に王手がかかっているか返す
-## is_game_over(board, hand, turn, rule)
-- 終局判定
-## decodeSFEN(sfen)
-- 本将棋の駒種を使っているsfenならパース可能
 # 現在実装している変則将棋
 - 合法手の変更 (`moves`)
   - 安南 (`Annan`)
@@ -48,6 +23,27 @@
   1. 引き分けを1つでも満たしていれば引き分け
   2. 両者とも勝ちの条件を満たしていれば引き分け
   3. 片方のみ条件を満たしていれば満たしている側の勝ち
-  4. そうでなければ勝敗は決定しない  
-# その他
-- promotion, non_promotion, board_size_x, board_size_yはグローバル変数になっているので注意
+  4. そうでなければ勝敗は決定しない
+# 入力方法
+- 指し手
+  USIです。
+  例えば2六歩 (27)なら`2g2f`です。
+- ルール
+  - 追加
+    `add <rule_type> <rule_detail_json>`
+    - 例
+      安東西南北
+        `add moves {"type": "Annan", "delta": [[-1, 0], [1, 0], [0, -1], [0, 1]]}`
+  - 削除
+    `delete <rule_type> <rule_index>`
+    - 例
+      winningの0番目を削除
+        `delete winning 0`
+  - 再スタート
+    本将棋の開始局面から
+      `restart`
+    その他の局面
+      `restart <sfen>`
+    - 例
+      安南将棋の開始局面から
+        `restart lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1`
