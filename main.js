@@ -434,9 +434,9 @@ function is_game_over(board, hand, rule) {
                         [x, y] = item["square"];
                     }
                     console.log(x, y);
-                    if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) winner[get_winner(turn, item["winner"]) ?? 1] = true;
+                    if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) winner[get_winner(1, item["winner"]) ?? 1] = true;
                     let [x1, y1] = [board_size_x - 1 - x, board_size_y - 1 - y];
-                    if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) winner[get_winner(turn, item["winner"]) ?? 1] = true;
+                    if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) winner[get_winner(0, item["winner"]) ?? 0] = true;
                     break;
                 }
             }
