@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>混棋</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        混棋 - Shogi Mix
+    </header>
+    <main>
+        <div class="split">
+            <div class="left">
+                <p class="board" id="board_main"></p>
+                <div class="input-area">
+                    <span class="prompt">USI move&gt;</span>
+                    <input type="text" id="move_input" autofocus autocomplete="off" placeholder="7g7f">
+                </div>
+                <br>
+                <div class="input-area">
+                    <span class="prompt">rule&gt;</span>
+                    <input type="text" id="rule_input" autofocus autocomplete="off" placeholder="add moves {&#x22;type&#x22;: &#x22;Annan&#x22;}">
+                </div>
+                <p class="info" id="info_main"></p>
+            </div>
+            <div>
+                <p class="info" id="info_sub"></p>
+            </div>
+        </div>
+    </main>
+    <footer>
+        混棋は こんぎ と読んでください
+    </footer>
+    <script src="shogi_variant.js"></script>
+</body>
+</html>

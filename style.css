@@ -1,0 +1,54 @@
+body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "BIZ UDゴシック", monospace;
+    background-color: #CCC;
+}
+
+header {
+    color: #222;
+    font-size: 20px;
+    white-space: pre;
+}
+
+.split {
+  display: flex;
+  gap: 16px;
+}
+
+.split > div {
+  flex: 1;
+}
+
+.board {
+    color: #555;
+    font-size: 16px;
+    white-space: pre;
+}
+
+.prompt {
+    color: #444;
+    font-size: 16px;
+    white-space: pre;
+}
+
+input[type="text"] {
+    width: 300px;
+    background: transparent;
+    border: none;
+    color: #444;
+    font-family: monospace;
+    font-size: 16px;
+    outline: none;
+    flex: 1;
+}
+
+.info {
+    color: #777;
+    font-size: 12px;
+    white-space: pre;
+}
+
+footer {
+    color: #888;
+    font-size: 6px;
+    white-space: pre;
+}
