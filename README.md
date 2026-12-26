@@ -11,6 +11,11 @@
   - 騎面 (`Kimen`)
   - 対背面 (`Taihaimen`)
   - 十字面 (`Jujimen`)
+  - マドラシ (`Madrasi`)
+  - 取る一手 (`MustCapture`)
+  - 禁欲 (`MustNotCapture`)
+  - マキシ (`Maxi`)
+  - ミニ (`Mini`)
 - 勝利条件の変更 (`winning`)
   どのルールでも`winner`を指定すると条件を満たしたときの勝者を手番に応じて変えられます
   - 詰 (`Mate`、デフォルト `current`)
