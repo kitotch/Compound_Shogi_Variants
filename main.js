@@ -12,6 +12,70 @@ function betza_to_vector_moves(betza_moves) {
     const betza_atomic = {"W": [0, 1], "F": [1, 1], "D": [0, 2],"N": [1, 2], "A": [2, 2], "H": [0, 3], "C": [1, 3], "Z": [2, 3], "G": [3, 3]};
     const replace = {"R": ["WW"], "B": ["FF"], "Q": ["WW", "FF"], "K": ["W", "F"]};
     let pieces_move = {};
+    function betza_prefix(prefixes, x, y) {
+        if (prefixes.length === 0) return true;
+        if (prefixes.includes("f")) {
+            if (y < 0) return true;
+        }
+        if (prefixes.includes("ff")) {
+            if (y < 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("fl")) {
+            if (y < 0 && x > 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("fr")) {
+            if (y < 0 && x < 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("fs")) {
+            if (y < 0 && Math.abs(y) < Math.abs(x)) return true;
+        }
+        if (prefixes.includes("fh")) {
+            if (y <= 0) return true;
+        }
+        if (prefixes.includes("b")) {
+            if (y > 0) return true;
+        }
+        if (prefixes.includes("bb")) {
+            if (y > 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("bl")) {
+            if (y > 0 && x > 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("br")) {
+            if (y > 0 && x < 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("bs")) {
+            if (y > 0 && Math.abs(y) < Math.abs(x)) return true;
+        }
+        if (prefixes.includes("bh")) {
+            if (y >= 0) return true;
+        }
+        if (prefixes.includes("l")) {
+            if (x > 0) return true;
+        }
+        if (prefixes.includes("lf")) {
+            if (y < 0 && x > 0 && Math.abs(y) < Math.abs(x)) return true;
+        }
+        if (prefixes.includes("lb")) {
+            if (y > 0 && x > 0 && Math.abs(y) < Math.abs(x)) return true;
+        }
+        if (prefixes.includes("r")) {
+            if (x < 0) return true;
+        }
+        if (prefixes.includes("rf")) {
+            if (y < 0 && x < 0 && Math.abs(y) < Math.abs(x)) return true;
+        }
+        if (prefixes.includes("rb")) {
+            if (y > 0 && x < 0 && Math.abs(y) < Math.abs(x)) return true;
+        }
+        if (prefixes.includes("v")) {
+            if (y != 0 && Math.abs(y) >= Math.abs(x)) return true;
+        }
+        if (prefixes.includes("s")) {
+            if (x != 0 && Math.abs(x) >= Math.abs(y)) return true;
+        }
+        return false;
+    }
     function betza_parse(is_rider, prefixes, atomic_str) {
         const [move_x, move_y] = betza_atomic[atomic_str];
         let set1 = new Set();
@@ -19,24 +83,12 @@ function betza_to_vector_moves(betza_moves) {
             for (const j of [-1, 1]) {
                 const [x1, y1] = [move_x * i, move_y * j];
                 const str1 = JSON.stringify({"delta": [x1, y1], "move_type": is_rider ? "rider" : "leaper"});
-                if (prefixes.length === 0) {
-                    set1.add(str1);
-                }
-                if (y1 < 0 && prefixes.includes("f")) {
-                    set1.add(str1);
-                }
-                if (y1 < 0 && Math.abs(y1) > Math.abs(x1) && prefixes.includes("ff")) {
+                if (betza_prefix(prefixes, x1, y1)) {
                     set1.add(str1);
                 }
                 const [x2, y2] = [move_y * i, move_x * j];
                 const str2 = JSON.stringify({"delta": [x2, y2], "move_type": is_rider ? "rider" : "leaper"});
-                if (prefixes.length === 0) {
-                    set1.add(str2);
-                }
-                if (y2 < 0 && prefixes.includes("f")) {
-                    set1.add(str2);
-                }
-                if (y2 < 0 && Math.abs(y2) > Math.abs(x2) && prefixes.includes("ff")) {
+                if (betza_prefix(prefixes, x2, y2)) {
                     set1.add(str2);
                 }
             }
@@ -78,6 +130,7 @@ function betza_to_vector_moves(betza_moves) {
         let flag = false;
         let flag2 = false;
         let atomic_str = "";
+        const opposite = {"f": "b", "l": "r", "b": "f", "r": "l"};
         for (const s of piece_betza_replaced) {
             if (flag) {
                 const is_rider = s === atomic_str;
@@ -97,7 +150,7 @@ function betza_to_vector_moves(betza_moves) {
                 }
                 flag2 = false;
             } else {
-                if (prefix !== s && prefix !== "h" && prefix !== "s" && prefix !== "") {
+                if (prefix === opposite[s] && prefix !== "h" && prefix !== "s" && prefix !== "") {
                     prefixes.push(prefix);
                     prefix = "";
                 }
@@ -241,7 +294,7 @@ function can_piece_move(board, hand, turn, x, y, rule) {
             case "Madrasi": {
                 const moves = gen_moves(board, hand, 1 - turn, rule, false, {"moves": "Madrasi"});
                 for (const move of moves) {
-                    if (board[x][y]["piece"] === board[move["old_x"]][move["old_y"]]["piece"] && x === move["new_x"] && y === move["new_y"]) {
+                    if (!move["is_drop"] && board[x][y]["piece"] === board[move["old_x"]][move["old_y"]]["piece"] && x === move["new_x"] && y === move["new_y"]) {
                         return false;
                     }
                 }
@@ -351,7 +404,9 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                 let moves1 = [];
                 for (const move of moves) {
                     let dist;
-                    if (move["is_drop"]) {
+                    if (board[move["new_x"]][move["new_y"]]["piece"] === "king") {
+                        dist = Infinity;
+                    } else if (move["is_drop"]) {
                         dist = 1;
                     } else {
                         dist = (move["new_x"] - move["old_x"]) ** 2 + (move["new_y"] - move["old_y"]) ** 2;
@@ -371,7 +426,9 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                 let moves1 = [];
                 for (const move of moves) {
                     let dist;
-                    if (move["is_drop"]) {
+                    if (board[move["new_x"]][move["new_y"]]["piece"] === "king") {
+                        dist = 0;
+                    } else if (move["is_drop"]) {
                         dist = 1;
                     } else {
                         dist = (move["new_x"] - move["old_x"]) ** 2 + (move["new_y"] - move["old_y"]) ** 2;
@@ -479,7 +536,7 @@ function is_legal_move(board, hand, turn, rule, move) {
         if (pawn_count[0] >= 2 || pawn_count[1] >= 2) return false;
     }
     const is_check = checkCheck(new_board, new_hand, new_turn, rule);
-    if (is_check && move["is_drop"] && move["dropped_piece"] === "pawn") {
+    if (rule["winning"].some((item) => (item["type"] == "Mate")) && is_check && move["is_drop"] && move["dropped_piece"] === "pawn") {
         const moves = gen_moves(new_board, new_hand, new_turn, rule);
         if (moves.length === 0) {
             return false;
@@ -759,10 +816,25 @@ function write_info_1() {
     document.getElementById("info_sub").textContent = get_text_info_1(all_rules).join("\n");
 }
 
+function write_winner() {
+    let line = "Winner: ";
+    if (winner === 1) {
+        line += "black";
+    } else if (winner === 0) {
+        line += "white";
+    } else if (winner === -1) {
+        line += "Draw";
+    } else if (winner === undefined) {
+        line += "(none)";
+    }
+    document.getElementById("winner").textContent = line;
+}
+
 function render(board, hand, turn, rule) {
     write_board(board, hand, turn);
     write_info(board, hand, turn, rule);
     write_info_1();
+    write_winner();
 }
 
 function get_usi_move(board, hand, turn, rule) {
@@ -788,6 +860,7 @@ const board_size_y = 9;
 let rule = {"moves": [{"type": "Annan"}], "winning": [{"type": "Mate"}]};
 let [board, hand, turn, plies] = decodeSFEN(annan_startpos);
 let game_set = false;
+let winner;
 
 render(board, hand, turn, rule);
 
@@ -803,7 +876,8 @@ move_input.addEventListener('keydown', (e) => {
         if (moves_usi.includes(move_in)) {
             const move = moves[moves_usi.indexOf(move_in)];
             [board, hand, turn] = make_move(board, hand, turn, move);
-            if (is_game_over(board, hand, rule) !== undefined) {
+            winner = is_game_over(board, hand, rule);
+            if (winner !== undefined) {
                 game_set = true;
             }
         }
@@ -820,8 +894,45 @@ rule_input.addEventListener('keydown', (e) => {
         const rule_in_arr = rule_in.split(" ");
         if (rule_in_arr[0] === "add") {
             if (rule_in_arr.length < 3) return;
-            const str = rule_in_arr.slice(2).join(" ");
-            let obj = JSON.parse(str);
+            let obj;
+            try {
+                const str = rule_in_arr.slice(2).join(" ");
+                obj = JSON.parse(str);
+            } catch {
+                obj = {"type": rule_in_arr[2]};
+                const str = rule_in_arr.slice(3).join(" ");
+                let now_str = [];
+                let now_arr = [];
+                for (const s of str) {
+                    if (s === "=") {
+                        const arr1 = now_str.join("").split(" ");
+                        const str1 = arr1.slice(0, arr1.length - 1).join(" ");
+                        if (str1.length !== 0) {
+                            now_arr.push(str1);
+                        }
+                        now_arr.push(arr1[arr1.length - 1]);
+                        now_str = [];
+                    } else {
+                        now_str.push(s);
+                    }
+                }
+                const str1 = now_str.join("");
+                if (str1.length !== 0) {
+                    now_arr.push(str1);
+                }
+                for (let i = 0; i < now_arr.length; i+=2) {
+                    obj[now_arr[i]] = JSON.parse(now_arr[i+1]);
+                }
+            }
+            if (obj["type"] === "N-Check" && !Object.hasOwn(obj, "count")) {
+                obj["count"] = [0, 0];
+            }
+            if (obj["type"] === "Try" && Object.hasOwn(obj, "square")) {
+                if (/^[1-9][a-z]$/.test(obj["square"])) {
+                    const [s1, s2] = obj["square"];
+                    obj["square"] = [parseInt(s1) - 1, alphabet.indexOf(s2)];
+                }
+            }
             rule[rule_in_arr[1]].push(obj);
         } else if (rule_in_arr[0] === "delete") {
             if (rule_in_arr.length < 3) return;
@@ -831,6 +942,7 @@ rule_input.addEventListener('keydown', (e) => {
         } else if (rule_in_arr[0] === "restart") {
             [board, hand, turn, plies] = decodeSFEN(rule_in_arr.length >= 2 ? rule_in_arr.slice(1).join(" ") : startpos);
             game_set = false;
+            winner = undefined;
         }
         render(board, hand, turn, rule);
         rule_input.value = "";
