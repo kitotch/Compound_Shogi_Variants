@@ -36,9 +36,16 @@
 - ルール
   - 追加
     `add <rule_type> <rule_detail_json>`
+    また、
+    `add <rule_type> {"type": <rule>, <key>: <value>}`
+    を
+    `add <rule_type> <rule> <key>=<value>`
+    と書くことも可能。
     - 例
       安東西南北
         `add moves {"type": "Annan", "delta": [[-1, 0], [1, 0], [0, -1], [0, 1]]}`
+        または
+        `add moves Annan delta=[[-1, 0], [1, 0], [0, -1], [0, 1]]`
   - 削除
     `delete <rule_type> <rule_index>`
     - 例
@@ -47,8 +54,12 @@
   - 再スタート
     本将棋の開始局面から
       `restart`
+    5五将棋の開始局面から
+      `restart Minishogi`
+    安南将棋の開始局面から (ルールは変更されない)
+      `restart Annan`
     その他の局面
       `restart <sfen>`
     - 例
-      安南将棋の開始局面から
+      安南将棋の開始局面から (別の表記)
         `restart lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1`
