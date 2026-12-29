@@ -1,8 +1,10 @@
 const isupper = str => str === str.toUpperCase();
 const alphabet = "abcdefghijklmnopqrstuvwxyz";
+const Tags = ["move_input", "rule_input"];
 
 const all_rules = {"moves": [{"Annan": "delta"}, "Anhoku", "Antouzai", "Anki", {"Taimen": "delta"}, "Haimen", "Kimen", "Taihaimen", "Jujimen", "Madrasi", "MustCapture", "MustNotCapture", "Maxi", "Mini"], "winning": [{"Mate": "winner"}, {"Stalemate": "winner"}, {"Check": "winner"}, {"N-Check": ["need", "winner", "count"]}, {"Try": ["square", "winner"]}]};
 const startpos = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+const minishogi_startpos = "rbsgk/4p/5/P4/KGSBR b - 1";
 const annan_startpos = "lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1";
 const betza_moves = {"pawn": "fW", "lance": "fR", "knight": "ffN", "silver": "FfW", "gold": "WfF", "bishop": "B", "rook": "R", "king": "WF", "promoted_pawn": "WfF", "promoted_lance": "WfF", "promoted_knight": "WfF", "promoted_silver": "WfF", "promoted_bishop": "BW", "promoted_rook": "RF"};
 const promotion = {"pawn": "promoted_pawn", "lance": "promoted_lance", "knight": "promoted_knight", "silver": "promoted_silver", "bishop": "promoted_bishop", "rook": "promoted_rook"};
@@ -180,7 +182,7 @@ function leaper_moves(board, turn, x, y, delta) {
     let moves = [];
     if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && board[x1][y1]["color"] !== turn) {
         moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
-        if ((turn === 1 && (y1 < 3 || y < 3) || turn === 0 && (y1 >= board_size_y - 3 || y >= board_size_y - 3)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
+        if ((turn === 1 && (y1 < promote_line || y < promote_line) || turn === 0 && (y1 >= board_size_y - promote_line || y >= board_size_y - promote_line)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
             moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
         }
     }
@@ -198,7 +200,7 @@ function rider_moves(board, turn, x, y, delta) {
     let moves = [];
     while (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && board[x1][y1]["color"] === -1) {
         moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
-        if ((turn === 1 && (y1 < 3 || y < 3) || turn === 0 && (y1 >= board_size_y - 3 || y >= board_size_y - 3)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
+        if ((turn === 1 && (y1 < promote_line || y < promote_line) || turn === 0 && (y1 >= board_size_y - promote_line || y >= board_size_y - promote_line)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
             moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
         }
         x1 += dx;
@@ -207,7 +209,7 @@ function rider_moves(board, turn, x, y, delta) {
     if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
         if (board[x1][y1]["color"] !== turn) {
             moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
-            if ((turn === 1 && (y1 < 3 || y < 3) || turn === 0 && (y1 >= board_size_y - 3 || y >= board_size_y - 3)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
+            if ((turn === 1 && (y1 < promote_line || y < promote_line) || turn === 0 && (y1 >= board_size_y - promote_line || y >= board_size_y - promote_line)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
                 moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
             }
         }
@@ -594,7 +596,6 @@ function is_game_over(board, hand, rule) {
                     } else {
                         [x, y] = item["square"];
                     }
-                    console.log(x, y);
                     if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) winner[get_winner(turn, item["winner"]) ?? 1] = true;
                     let [x1, y1] = [board_size_x - 1 - x, board_size_y - 1 - y];
                     if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) winner[get_winner(turn, item["winner"]) ?? 0] = true;
@@ -618,9 +619,7 @@ function is_game_over(board, hand, rule) {
 
 function decodeSFEN(sfen) {
     const [board_str, turn_str, hand_str, plies_str] = sfen.split(" ");
-    let board = Array.from({length: board_size_x}, () => (Array.from({length: board_size_y}, () => ({"piece": "", "color": -1}))));
-    let x = board_size_x - 1;
-    let y = 0;
+    let board = [[]];
     let promoteFlag = false;
     let empty_length = 0;
     const piecesName = {
@@ -631,9 +630,11 @@ function decodeSFEN(sfen) {
         const s = board_str[i];
         switch (s) {
             case "/":
+                for (let j = 0; j < empty_length; j++) {
+                    board[board.length - 1].push({"piece": "", "color": -1});
+                }
                 empty_length = 0;
-                x = board_size_x - 1;
-                y += 1;
+                board.push([]);
                 break;
             case "+":
                 promoteFlag = true;
@@ -652,7 +653,9 @@ function decodeSFEN(sfen) {
                 break;
             case "p": case "l": case "n": case "s": case "g": case "b": case "r": case "k":
             case "P": case "L": case "N": case "S": case "G": case "B": case "R": case "K": {
-                x -= empty_length;
+                for (let j = 0; j < empty_length; j++) {
+                    board[board.length - 1].push({"piece": "", "color": -1});
+                }
                 empty_length = 0;
                 const color = isupper(s) ? 1 : 0;
                 let piece;
@@ -661,8 +664,7 @@ function decodeSFEN(sfen) {
                 } else {
                     piece = s.toUpperCase();
                 }
-                board[x][y] = {"piece": piecesName[piece], "color": color};
-                x -= 1;
+                board[board.length - 1].push({"piece": piecesName[piece], "color": color});
                 promoteFlag = false;
                 break;
             }
@@ -670,6 +672,13 @@ function decodeSFEN(sfen) {
                 throw new Error(`your sfen is wrong: ${i}`);
         }
     }
+    for (let j = 0; j < empty_length; j++) {
+        board[board.length - 1].push({"piece": "", "color": -1});
+    }
+    board_size_x = board.length;
+    board_size_y = board[0].length;
+    promote_line = board_size_y / 3 | 0;
+    board = board[0].map((_, col) => board.map((row) => row[col])).reverse();
     let turn = turn_str === "b" ? 1 : 0;
     let hand = [
         {"pawn": 0, "lance": 0, "knight": 0, "silver": 0, "gold": 0, "bishop": 0, "rook": 0},
@@ -855,12 +864,15 @@ function get_usi_move(board, hand, turn, rule) {
 }
 
 const pieces_move = betza_to_vector_moves(betza_moves);
-const board_size_x = 9;
-const board_size_y = 9;
+let board_size_x = 9;
+let board_size_y = 9;
+let promote_line = board_size_y / 3 | 0;
 let rule = {"moves": [{"type": "Annan"}], "winning": [{"type": "Mate"}]};
 let [board, hand, turn, plies] = decodeSFEN(annan_startpos);
 let game_set = false;
 let winner;
+let game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
+let history_idx = 0;
 
 render(board, hand, turn, rule);
 
@@ -880,6 +892,9 @@ move_input.addEventListener('keydown', (e) => {
             if (winner !== undefined) {
                 game_set = true;
             }
+            game_history.splice(history_idx + 1);
+            game_history.push({"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)});
+            history_idx++;
         }
         render(board, hand, turn, rule);
         move_input.value = "";
@@ -940,11 +955,52 @@ rule_input.addEventListener('keydown', (e) => {
                 rule[rule_in_arr[1]].splice(rule_in_arr[2], 1);
             }
         } else if (rule_in_arr[0] === "restart") {
-            [board, hand, turn, plies] = decodeSFEN(rule_in_arr.length >= 2 ? rule_in_arr.slice(1).join(" ") : startpos);
+            const sfen_in = rule_in_arr.slice(1).join(" ");
+            switch (sfen_in) {
+                case "": {
+                    [board, hand, turn, plies] = decodeSFEN(startpos);
+                    break;
+                }
+                case "Minishogi": {
+                    [board, hand, turn, plies] = decodeSFEN(minishogi_startpos);
+                    break;
+                }
+                case "Annan": {
+                    [board, hand, turn, plies] = decodeSFEN(annan_startpos);
+                    break;
+                }
+            }
             game_set = false;
             winner = undefined;
+            game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
+            history_idx = 0;
         }
         render(board, hand, turn, rule);
         rule_input.value = "";
+    }
+});
+const board_input = document.getElementById('board_main');
+board_input.addEventListener('keydown', (e) => {
+    switch (e.key) {
+        case "ArrowLeft": {
+            e.preventDefault();
+            if (history_idx > 0) {
+                history_idx--;
+                const position = structuredClone(game_history[history_idx]);
+                [board, hand, turn, rule, winner, game_set] = [position["board"], position["hand"], position["turn"], position["rule"], position["winner"], position["game_set"]];
+                write_board(board, hand, turn);
+            }
+            break;
+        }
+        case "ArrowRight": {
+            e.preventDefault();
+            if (history_idx < game_history.length - 1) {
+                history_idx++;
+                const position = structuredClone(game_history[history_idx]);
+                [board, hand, turn, rule, winner, game_set] = [position["board"], position["hand"], position["turn"], position["rule"], position["winner"], position["game_set"]];
+                write_board(board, hand, turn);
+            }
+            break;
+        }
     }
 });
