@@ -57,7 +57,7 @@
     5五将棋の開始局面から  
       `restart Minishogi`  
     安南将棋の開始局面から (ルールは変更されない)  
-      `restart Annan`
+      `restart Annan`  
     その他の局面  
       `restart <sfen>`  
     - 例
