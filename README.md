@@ -52,14 +52,14 @@
       winningの0番目を削除  
         `delete winning 0`
   - 再スタート
-    本将棋の開始局面から
-      `restart`
-    5五将棋の開始局面から
-      `restart Minishogi`
-    安南将棋の開始局面から (ルールは変更されない)
+    本将棋の開始局面から  
+      `restart`  
+    5五将棋の開始局面から  
+      `restart Minishogi`  
+    安南将棋の開始局面から (ルールは変更されない)  
       `restart Annan`
-    その他の局面
-      `restart <sfen>`
+    その他の局面  
+      `restart <sfen>`  
     - 例
       安南将棋の開始局面から (別の表記)
         `restart lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1`
