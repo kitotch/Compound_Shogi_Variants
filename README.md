@@ -35,21 +35,21 @@
   例えば2六歩 (27)なら`2g2f`です。
 - ルール
   - 追加
-    `add <rule_type> <rule_detail_json>`
-    また、
-    `add <rule_type> {"type": <rule>, <key>: <value>}`
-    を
-    `add <rule_type> <rule> <key>=<value>`
+    `add <rule_type> <rule_detail_json>`  
+    また、  
+    `add <rule_type> {"type": <rule>, <key>: <value>}`  
+    を  
+    `add <rule_type> <rule> <key>=<value>`  
     と書くことも可能。
     - 例
       安東西南北
-        `add moves {"type": "Annan", "delta": [[-1, 0], [1, 0], [0, -1], [0, 1]]}`
-        または
-        `add moves Annan delta=[[-1, 0], [1, 0], [0, -1], [0, 1]]`
+        `add moves {"type": "Annan", "delta": [[-1, 0], [1, 0], [0, -1], [0, 1]]}`  
+        または  
+        `add moves Annan delta=[[-1, 0], [1, 0], [0, -1], [0, 1]]`  
   - 削除
     `delete <rule_type> <rule_index>`
     - 例
-      winningの0番目を削除
+      winningの0番目を削除  
         `delete winning 0`
   - 再スタート
     本将棋の開始局面から
