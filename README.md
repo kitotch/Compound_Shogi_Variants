@@ -4,7 +4,7 @@
 ## 1664通りの根拠
 - Mini/Maxi/MustCapture/MustNotCaptureの4つ以下の順列で
   - MiniとMaxiを同時に含まない
-  - MustCaptureとMustNotCaptureを同時に含まない
+  - MustCaptureとMustNotCaptureを同時に含まない  
   ものが13通り
 - (なし)/Andernach/AntiAndernach/SuperAndernachで4通り、他のルールが5種類で2^5=32通り
 - 掛けると 13 * 4 * 32 = 1664 通り
