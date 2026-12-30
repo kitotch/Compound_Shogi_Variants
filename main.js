@@ -2,13 +2,22 @@ const isupper = str => str === str.toUpperCase();
 const alphabet = "abcdefghijklmnopqrstuvwxyz";
 const Tags = ["move_input", "rule_input"];
 
-const all_rules = {"moves": [{"Annan": "delta"}, "Anhoku", "Antouzai", "Anki", {"Taimen": "delta"}, "Haimen", "Kimen", "Taihaimen", "Jujimen", "Madrasi", "MustCapture", "MustNotCapture", "Maxi", "Mini"], "winning": [{"Mate": "winner"}, {"Stalemate": "winner"}, {"Check": "winner"}, {"N-Check": ["need", "winner", "count"]}, {"Try": ["square", "winner"]}]};
+const all_rules = {"moves": [{"Annan": "delta"}, "Anhoku", "Antouzai", "Anki", {"Taimen": "delta"}, "Haimen", "Kimen", "Taihaimen", "Jujimen", "Madrasi", "MustCapture", "MustNotCapture", "Maxi", "Mini", "Circe", "AntiCirce"], "winning": [{"Mate": "winner"}, {"Stalemate": "winner"}, {"Check": "winner"}, {"N-Check": ["need", "winner", "count"]}, {"Try": ["square", "winner"]}], "in_move": ["Andernach", "AntiAndernach", "SuperAndernach"]};
 const startpos = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
 const minishogi_startpos = "rbsgk/4p/5/P4/KGSBR b - 1";
 const annan_startpos = "lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1";
 const betza_moves = {"pawn": "fW", "lance": "fR", "knight": "ffN", "silver": "FfW", "gold": "WfF", "bishop": "B", "rook": "R", "king": "WF", "promoted_pawn": "WfF", "promoted_lance": "WfF", "promoted_knight": "WfF", "promoted_silver": "WfF", "promoted_bishop": "BW", "promoted_rook": "RF"};
 const promotion = {"pawn": "promoted_pawn", "lance": "promoted_lance", "knight": "promoted_knight", "silver": "promoted_silver", "bishop": "promoted_bishop", "rook": "promoted_rook"};
 const non_promotion = {"promoted_pawn": "pawn", "promoted_lance": "lance", "promoted_knight": "knight", "promoted_silver": "silver", "promoted_bishop": "bishop", "promoted_rook": "rook"};
+const SFEN_to_pieces_name = {
+    "P": "pawn", "L": "lance", "N": "knight", "S": "silver", "G": "gold", "B": "bishop", "R": "rook", "K": "king",
+    "+P": "promoted_pawn", "+L": "promoted_lance", "+N": "promoted_knight", "+S": "promoted_silver", "+B": "promoted_bishop", "+R": "promoted_rook"
+};
+const pieces_name_to_SFEN = {
+    "pawn": "P", "lance": "L", "knight": "N", "silver": "S", "gold": "G", "bishop": "B", "rook": "R", "king": "K",
+    "promoted_pawn": "+P", "promoted_lance": "+L", "promoted_knight": "+N", "promoted_silver": "+S", "promoted_bishop": "+B", "promoted_rook": "+R",
+    "": " "
+};
 
 function betza_to_vector_moves(betza_moves) {
     const betza_atomic = {"W": [0, 1], "F": [1, 1], "D": [0, 2],"N": [1, 2], "A": [2, 2], "H": [0, 3], "C": [1, 3], "Z": [2, 3], "G": [3, 3]};
@@ -181,9 +190,9 @@ function leaper_moves(board, turn, x, y, delta) {
     const y1 = y + dy;
     let moves = [];
     if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && board[x1][y1]["color"] !== turn) {
-        moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
+        moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false, "other": {}});
         if ((turn === 1 && (y1 < promote_line || y < promote_line) || turn === 0 && (y1 >= board_size_y - promote_line || y >= board_size_y - promote_line)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
-            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
+            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true, "other": {}});
         }
     }
     return moves;
@@ -199,18 +208,18 @@ function rider_moves(board, turn, x, y, delta) {
     let y1 = y + dy;
     let moves = [];
     while (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && board[x1][y1]["color"] === -1) {
-        moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
+        moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false, "other": {}});
         if ((turn === 1 && (y1 < promote_line || y < promote_line) || turn === 0 && (y1 >= board_size_y - promote_line || y >= board_size_y - promote_line)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
-            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
+            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true, "other": {}});
         }
         x1 += dx;
         y1 += dy;
     }
     if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
         if (board[x1][y1]["color"] !== turn) {
-            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false});
+            moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": false, "other": {}});
             if ((turn === 1 && (y1 < promote_line || y < promote_line) || turn === 0 && (y1 >= board_size_y - promote_line || y >= board_size_y - promote_line)) && pieces_move[board[x][y]["piece"]]["promotion"] !== undefined) {
-                moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true});
+                moves.push({"old_x": x, "old_y": y, "is_drop": false, "new_x": x1, "new_y": y1, "dropped_piece": null, "is_promotion": true, "other": {}});
             }
         }
     }
@@ -294,7 +303,7 @@ function can_piece_move(board, hand, turn, x, y, rule) {
     for (const val of rule["moves"]) {
         switch (val["type"]) {
             case "Madrasi": {
-                const moves = gen_moves(board, hand, 1 - turn, rule, false, {"moves": "Madrasi"});
+                const moves = gen_moves(board, hand, 1 - turn, rule, false, {"moves": ["Madrasi"]});
                 for (const move of moves) {
                     if (!move["is_drop"] && board[x][y]["piece"] === board[move["old_x"]][move["old_y"]]["piece"] && x === move["new_x"] && y === move["new_y"]) {
                         return false;
@@ -307,7 +316,7 @@ function can_piece_move(board, hand, turn, x, y, rule) {
     return true;
 }
 
-function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves": [], "winning": []}) {
+function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves": [], "winning": [], "in_move": []}) {
     let now_rule = {};
     for (const [key, val] of Object.entries(ignore)) {
         const Arr1 = rule[key].filter(item => !val.includes(item["type"]));
@@ -356,8 +365,93 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
             for (const [piece, num] of Object.entries(hand[turn])) {
                 let flag1 = true;
                 if (num > 0 && flag1 && board[x][y]["color"] === -1) {
-                    moves.push({"is_drop": true, "new_x": x, "new_y": y, "dropped_piece": piece});
+                    moves.push({"is_drop": true, "new_x": x, "new_y": y, "dropped_piece": piece, "other": {}});
                 }
+            }
+        }
+    }
+    for (const val of now_rule["moves"]) {
+        switch (val["type"]) {
+            case "Circe": {
+                let new_moves1 = [];
+                for (const move of moves) {
+                    const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
+                    if (is_drop || board[new_x][new_y]["color"] === -1) {
+                        new_moves1.push(move);
+                        continue;
+                    }
+                    let dist = Infinity;
+                    let near = [];
+                    let nonpromoted_piece;
+                    if (pieces_move[board[new_x][new_y]["piece"]]["non_promotion"] === undefined) {
+                        nonpromoted_piece = board[new_x][new_y]["piece"];
+                    } else {
+                        nonpromoted_piece = pieces_move[board[new_x][new_y]["piece"]]["non_promotion"];
+                    }
+                    for (const [x1, y1] of pieces_startpos[board[new_x][new_y]["color"]][nonpromoted_piece]) {
+                        const dist1 = (new_x - x1) ** 2 + (new_y - y1) ** 2;
+                        const flag1 = board[x1][y1]["color"] !== -1;
+                        if (flag1) continue;
+                        if (dist1 < dist) {
+                            dist = dist1;
+                            near = [[x1, y1]];
+                        } else if (dist1 === dist) {
+                            near.push([x1, y1]);
+                        }
+                    }
+                    if (near.length !== 0) {
+                        for (const xy of near) {
+                            let move1 = structuredClone(move);
+                            move1["other"]["Circe"] = xy;
+                            new_moves1.push(move1);
+                        }
+                    } else {
+                        new_moves1.push(move);
+                    }
+                }
+                moves = structuredClone(new_moves1);
+                break;
+            }
+            case "AntiCirce": {
+                let new_moves1 = [];
+                for (const move of moves) {
+                    const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
+                    if (is_drop || board[new_x][new_y]["color"] === -1) {
+                        new_moves1.push(move);
+                        continue;
+                    }
+                    let dist = Infinity;
+                    let near = [];
+                    let nonpromoted_piece;
+                    if (pieces_move[board[old_x][old_y]["piece"]]["non_promotion"] === undefined) {
+                        nonpromoted_piece = board[old_x][old_y]["piece"];
+                    } else {
+                        nonpromoted_piece = pieces_move[board[old_x][old_y]["piece"]]["non_promotion"];
+                    }
+                    
+                    for (const [x1, y1] of pieces_startpos[board[old_x][old_y]["color"]][nonpromoted_piece]) {
+                        const dist1 = (new_x - x1) ** 2 + (new_y - y1) ** 2;
+                        const flag1 = board[x1][y1]["color"] !== -1 && !(x1 === old_x && y1 === old_y);
+                        if (flag1) continue;
+                        if (dist1 < dist) {
+                            dist = dist1;
+                            near = [[x1, y1]];
+                        } else if (dist1 === dist) {
+                            near.push([x1, y1]);
+                        }
+                    }
+                    if (near.length !== 0) {
+                        for (const xy of near) {
+                            let move1 = structuredClone(move);
+                            move1["other"]["AntiCirce"] = xy;
+                            new_moves1.push(move1);
+                        }
+                    } else {
+                        new_moves1.push(move);
+                    }
+                }
+                moves = structuredClone(new_moves1);
+                break;
             }
         }
     }
@@ -470,45 +564,107 @@ function dedupeObjects(arr) {
     return [...seen.values()];
 }
 
+function get_pieces_startpos(board) {
+    let pieces_startpos = [{}, {}];
+    for (let x = 0; x < board_size_x; x++) {
+        for (let y = 0; y < board_size_y; y++) {
+            if (board[x][y]["color"] !== -1) {
+                const [c, p] = [board[x][y]["color"], board[x][y]["piece"]];
+                if (!Object.hasOwn(pieces_startpos[c], p)) {
+                    pieces_startpos[c][p] = [];
+                }
+                pieces_startpos[c][p].push([x, y]);
+            }
+        }
+    }
+    return pieces_startpos;
+}
 
-function make_move(board, hand, turn, move) {
-    const move_key = ["old_x", "old_y", "is_drop", "new_x", "new_y", "dropped_piece", "is_promotion"];
+function make_move(board, hand, turn, rule, move) {
     let new_board = structuredClone(board);
     let new_hand = structuredClone(hand);
-    let move_lst = [...move_key.map((key) => (move[key]))];
-    const [old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion] = move_lst;
+    const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
     if (is_drop) {
         if (new_board[new_x][new_y]["color"] !== -1) return;
         new_board[new_x][new_y] = {"piece": dropped_piece, "color": turn};
         new_hand[turn][dropped_piece] -= 1;
     } else {
         if (new_board[new_x][new_y]["color"] === turn) return;
+        let capture_flag = false;
         if (new_board[new_x][new_y]["color"] === 1 - turn) {
+            capture_flag = true;
+            let captured_piece;
             if (pieces_move[new_board[new_x][new_y]["piece"]]["non_promotion"] === undefined) {
-                new_hand[turn][new_board[new_x][new_y]["piece"]] += 1;
+                captured_piece = new_board[new_x][new_y]["piece"];
             } else {
-                new_hand[turn][pieces_move[new_board[new_x][new_y]["piece"]]["non_promotion"]] += 1;
+                captured_piece = pieces_move[new_board[new_x][new_y]["piece"]]["non_promotion"];
+            }
+            if (Object.hasOwn(other, "Circe")) {
+                const [x, y] = other["Circe"];
+                new_board[x][y] = {"color": new_board[new_x][new_y]["color"], "piece": captured_piece};
+            } else {
+                new_hand[turn][captured_piece] += 1;
+            }
+            new_board[new_x][new_y] = {"piece": "", "color": -1};
+        }
+        let x, y;
+        if (Object.hasOwn(other, "AntiCirce")) {
+            [x, y] = other["AntiCirce"];
+        } else {
+            [x, y] = [new_x, new_y];
+        }
+        new_board[x][y] = structuredClone(new_board[old_x][old_y]);
+        if (is_promotion) {
+            new_board[x][y]["piece"] = pieces_move[new_board[old_x][old_y]["piece"]]["promotion"];
+        }
+        for (const val of rule["in_move"]) {
+            switch (val["type"]) {
+                case "Andernach": {
+                    if (capture_flag) {
+                        let new_board1 = structuredClone(new_board);
+                        new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
+                        if (!has_unmovable_piece_or_nifu(new_board1)) {
+                            new_board = structuredClone(new_board1);
+                        }
+                    }
+                    break;
+                }
+                case "AntiAndernach": {
+                    if (!capture_flag) {
+                        let new_board1 = structuredClone(new_board);
+                        new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
+                        if (!has_unmovable_piece_or_nifu(new_board1)) {
+                            new_board = structuredClone(new_board1);
+                        }
+                    }
+                    break;
+                }
+                case "SuperAndernach": {
+                    let new_board1 = structuredClone(new_board);
+                    new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
+                    if (!has_unmovable_piece_or_nifu(new_board1)) {
+                        new_board = structuredClone(new_board1);
+                    }
+                    break;
+                }
             }
         }
-        new_board[new_x][new_y] = structuredClone(new_board[old_x][old_y]);
-        if (is_promotion) {
-            new_board[new_x][new_y]["piece"] = pieces_move[new_board[old_x][old_y]["piece"]]["promotion"];
+        if (!(x === old_x && y === old_y)) {
+            new_board[old_x][old_y] = {"piece": "", "color": -1};
         }
-        new_board[old_x][old_y] = {"piece": "", "color": -1};
     }
     let new_turn = 1 - turn;
     return [new_board, new_hand, new_turn];
 }
 
-function is_legal_move(board, hand, turn, rule, move) {
-    let [new_board, new_hand, new_turn] = make_move(board, hand, turn, move);
+function has_unmovable_piece_or_nifu(board) {
     for (let x = 0; x < board_size_x; x++) {
         let pawn_count = [0, 0];
         for (let y = 0; y < board_size_y; y++) {
-            if ((y === 0 && new_board[x][y]["color"] === 1 || y === board_size_y - 1 && new_board[x][y]["color"] === 0) && ["pawn", "lance", "knight"].includes(new_board[x][y]["piece"])) {
+            if ((y === 0 && board[x][y]["color"] === 1 || y === board_size_y - 1 && board[x][y]["color"] === 0) && ["pawn", "lance", "knight"].includes(board[x][y]["piece"])) {
                 let flag = true;
                 for (const item of rule["moves"]) {
-                    let [_, delta] = get_rule_delta(item, new_board[x][y]["color"]);
+                    let [_, delta] = get_rule_delta(item, board[x][y]["color"]);
                     for (let [dx, dy] of delta) {
                         if (0 <= x + dx && x + dx < board_size_x && 0 <= y + dy && y + dy < board_size_y) {
                             flag = false;
@@ -516,12 +672,12 @@ function is_legal_move(board, hand, turn, rule, move) {
                         }
                     }
                 }
-                if (flag) return false;
+                if (flag) return true;
             }
-            if ((y === 1 && new_board[x][y]["color"] === 1 || y === board_size_y - 2 && new_board[x][y]["color"] === 0) && new_board[x][y]["piece"] === "knight") {
+            if ((y === 1 && board[x][y]["color"] === 1 || y === board_size_y - 2 && board[x][y]["color"] === 0) && board[x][y]["piece"] === "knight") {
                 let flag = true;
                 for (const item of rule["moves"]) {
-                    let [_, delta] = get_rule_delta(item, new_board[x][y]["color"]);
+                    let [_, delta] = get_rule_delta(item, board[x][y]["color"]);
                     for (let [dx, dy] of delta) {
                         if (0 <= x + dx && x + dx < board_size_x && 0 <= y + dy && y + dy < board_size_y) {
                             flag = false;
@@ -529,14 +685,20 @@ function is_legal_move(board, hand, turn, rule, move) {
                         }
                     }
                 }
-                if (flag) return false;
+                if (flag) return true;
             }
-            if (new_board[x][y]["piece"] === "pawn") {
-                pawn_count[new_board[x][y]["color"]] += 1;
+            if (board[x][y]["piece"] === "pawn") {
+                pawn_count[board[x][y]["color"]] += 1;
             }
         }
-        if (pawn_count[0] >= 2 || pawn_count[1] >= 2) return false;
+        if (pawn_count[0] >= 2 || pawn_count[1] >= 2) return true;
     }
+    return false;
+}
+
+function is_legal_move(board, hand, turn, rule, move) {
+    let [new_board, new_hand, new_turn] = make_move(board, hand, turn, rule, move);
+    if (has_unmovable_piece_or_nifu(new_board)) return false;
     const is_check = checkCheck(new_board, new_hand, new_turn, rule);
     if (rule["winning"].some((item) => (item["type"] == "Mate")) && is_check && move["is_drop"] && move["dropped_piece"] === "pawn") {
         const moves = gen_moves(new_board, new_hand, new_turn, rule);
@@ -622,10 +784,6 @@ function decodeSFEN(sfen) {
     let board = [[]];
     let promoteFlag = false;
     let empty_length = 0;
-    const piecesName = {
-        "P": "pawn", "L": "lance", "N": "knight", "S": "silver", "G": "gold", "B": "bishop", "R": "rook", "K": "king",
-        "+P": "promoted_pawn", "+L": "promoted_lance", "+N": "promoted_knight", "+S": "promoted_silver", "+B": "promoted_bishop", "+R": "promoted_rook"
-    };
     for (let i = 0; i < board_str.length; i++) {
         const s = board_str[i];
         switch (s) {
@@ -664,7 +822,7 @@ function decodeSFEN(sfen) {
                 } else {
                     piece = s.toUpperCase();
                 }
-                board[board.length - 1].push({"piece": piecesName[piece], "color": color});
+                board[board.length - 1].push({"piece": SFEN_to_pieces_name[piece], "color": color});
                 promoteFlag = false;
                 break;
             }
@@ -705,7 +863,7 @@ function decodeSFEN(sfen) {
                 case "P": case "L": case "N": case "S": case "G": case "B": case "R": {
                     const color = isupper(s) ? 1 : 0;
                     let piece = s.toUpperCase();
-                    hand[color][piecesName[piece]] = pieces_count || 1;
+                    hand[color][SFEN_to_pieces_name[piece]] = pieces_count || 1;
                     pieces_count = 0;
                     break;
                 }
@@ -713,25 +871,21 @@ function decodeSFEN(sfen) {
         }
     }
     let plies = parseInt(plies_str, 10);
-    return [board, hand, turn, plies];
+    const pieces_startpos = get_pieces_startpos(board);
+    return [board, hand, turn, plies, pieces_startpos];
 }
 
 function write_board(board, hand, turn) {
-    const piecesName = {
-        "pawn": "P", "lance": "L", "knight": "N", "silver": "S", "gold": "G", "bishop": "B", "rook": "R", "king": "K",
-        "promoted_pawn": "+P", "promoted_lance": "+L", "promoted_knight": "+N", "promoted_silver": "+S", "promoted_bishop": "+B", "promoted_rook": "+R",
-        "": " "
-    };
     function output_board(board, hand, turn) {
         let lines = [];
         let line = ["white_hand:"];
         for (const [piece, count] of Object.entries(hand[0])) {
             if (count > 0) {
                 if (count == 1) {
-                    let piece_sfen = piecesName[piece].toLowerCase();
+                    let piece_sfen = pieces_name_to_SFEN[piece].toLowerCase();
                     line.push(piece_sfen);
                 } else {
-                    let piece_sfen = piecesName[piece].toLowerCase();
+                    let piece_sfen = pieces_name_to_SFEN[piece].toLowerCase();
                     line.push(`${count}${piece_sfen}`);
                 }
             }
@@ -741,7 +895,7 @@ function write_board(board, hand, turn) {
         for (let y = 0; y < board_size_y; y++) {
             let line = [];
             for (let x = board_size_x - 1; x >= 0; x--) {
-                let piece = piecesName[board[x][y]["piece"]];
+                let piece = pieces_name_to_SFEN[board[x][y]["piece"]];
                 if (board[x][y]["color"] === 0) {
                     piece = piece.toLowerCase();
                 }
@@ -756,10 +910,10 @@ function write_board(board, hand, turn) {
         for (const [piece, count] of Object.entries(hand[1])) {
             if (count > 0) {
                 if (count == 1) {
-                    let piece_sfen = piecesName[piece];
+                    let piece_sfen = pieces_name_to_SFEN[piece];
                     line.push(piece_sfen);
                 } else {
-                    let piece_sfen = piecesName[piece];
+                    let piece_sfen = pieces_name_to_SFEN[piece];
                     line.push(`${count}${piece_sfen}`);
                 }
             }
@@ -850,14 +1004,31 @@ function get_usi_move(board, hand, turn, rule) {
     const moves = gen_moves(board, hand, turn, rule);
     let moves_usi = [];
     for (const move of moves) {
-        if (move["is_drop"]) {
-            const piecesName = {
-                "pawn": "P", "lance": "L", "knight": "N", "silver": "S", "gold": "G", "bishop": "B", "rook": "R", "king": "K",
-                "promoted_pawn": "+P", "promoted_lance": "+L", "promoted_knight": "+N", "promoted_silver": "+S", "promoted_bishop": "+B", "promoted_rook": "+R"
-            };
-            moves_usi.push(`${piecesName[move["dropped_piece"]]}*${move["new_x"] + 1}${alphabet[move["new_y"]]}`);
+        const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
+        if (is_drop) {
+            moves_usi.push(`${pieces_name_to_SFEN[dropped_piece]}*${new_x + 1}${alphabet[new_y]}`);
         } else {
-            moves_usi.push(`${move["old_x"] + 1}${alphabet[move["old_y"]]}${move["new_x"] + 1}${alphabet[move["new_y"]]}${move["is_promotion"] ? "+" : ""}`);
+            let move_usi = `${old_x + 1}${alphabet[old_y]}${new_x + 1}${alphabet[new_y]}${is_promotion ? "+" : ""}`;
+            if (Object.hasOwn(other, "Circe")) {
+                const [x, y] = other["Circe"];
+                let p = pieces_name_to_SFEN[board[new_x][new_y]["piece"]];
+                if (board[new_x][new_y]["color"] === 0) {
+                    p = p.toLowerCase();
+                }
+                move_usi += `/${p}${x + 1}${alphabet[y]}`;
+            }
+            if (Object.hasOwn(other, "AntiCirce")) {
+                const [x, y] = other["AntiCirce"];
+                let p = pieces_name_to_SFEN[board[old_x][old_y]["piece"]];
+                if (board[old_x][old_y]["color"] === 0) {
+                    p = p.toLowerCase();
+                }
+                if (is_promotion) {
+                    p = "+" + p;
+                }
+                move_usi += `/${p}${x + 1}${alphabet[y]}`;
+            }
+            moves_usi.push(move_usi);
         }
     }
     return moves_usi;
@@ -867,8 +1038,8 @@ const pieces_move = betza_to_vector_moves(betza_moves);
 let board_size_x = 9;
 let board_size_y = 9;
 let promote_line = board_size_y / 3 | 0;
-let rule = {"moves": [{"type": "Annan"}], "winning": [{"type": "Mate"}]};
-let [board, hand, turn, plies] = decodeSFEN(annan_startpos);
+let rule = {"moves": [{"type": "Annan"}], "winning": [{"type": "Mate"}], "in_move": []};
+let [board, hand, turn, plies, pieces_startpos] = decodeSFEN(annan_startpos);
 let game_set = false;
 let winner;
 let game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
@@ -887,7 +1058,7 @@ move_input.addEventListener('keydown', (e) => {
         let moves_usi = get_usi_move(board, hand, turn, rule);
         if (moves_usi.includes(move_in)) {
             const move = moves[moves_usi.indexOf(move_in)];
-            [board, hand, turn] = make_move(board, hand, turn, move);
+            [board, hand, turn] = make_move(board, hand, turn, rule, move);
             winner = is_game_over(board, hand, rule);
             if (winner !== undefined) {
                 game_set = true;
@@ -958,17 +1129,20 @@ rule_input.addEventListener('keydown', (e) => {
             const sfen_in = rule_in_arr.slice(1).join(" ");
             switch (sfen_in) {
                 case "": {
-                    [board, hand, turn, plies] = decodeSFEN(startpos);
+                    [board, hand, turn, plies, pieces_startpos] = decodeSFEN(startpos);
                     break;
                 }
                 case "Minishogi": {
-                    [board, hand, turn, plies] = decodeSFEN(minishogi_startpos);
+                    [board, hand, turn, plies, pieces_startpos] = decodeSFEN(minishogi_startpos);
                     break;
                 }
                 case "Annan": {
-                    [board, hand, turn, plies] = decodeSFEN(annan_startpos);
+                    [board, hand, turn, plies, pieces_startpos] = decodeSFEN(annan_startpos);
                     break;
                 }
+                default:
+                    [board, hand, turn, plies, pieces_startpos] = decodeSFEN(sfen_in);
+                    break;
             }
             game_set = false;
             winner = undefined;
@@ -988,7 +1162,7 @@ board_input.addEventListener('keydown', (e) => {
                 history_idx--;
                 const position = structuredClone(game_history[history_idx]);
                 [board, hand, turn, rule, winner, game_set] = [position["board"], position["hand"], position["turn"], position["rule"], position["winner"], position["game_set"]];
-                write_board(board, hand, turn);
+                render(board, hand, turn, rule);
             }
             break;
         }
@@ -998,7 +1172,7 @@ board_input.addEventListener('keydown', (e) => {
                 history_idx++;
                 const position = structuredClone(game_history[history_idx]);
                 [board, hand, turn, rule, winner, game_set] = [position["board"], position["hand"], position["turn"], position["rule"], position["winner"], position["game_set"]];
-                write_board(board, hand, turn);
+                render(board, hand, turn, rule);
             }
             break;
         }
