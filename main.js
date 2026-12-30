@@ -865,10 +865,10 @@ function decodeSFEN(sfen) {
     for (let j = 0; j < empty_length; j++) {
         board[board.length - 1].push({"piece": "", "color": -1});
     }
-    promote_line = board_size_y / 3 | 0;
     board = board[0].map((_, col) => board.map((row) => row[col])).reverse();
     board_size_x = board.length;
     board_size_y = board[0].length;
+    promote_line = board_size_y / 3 | 0;
     let turn = turn_str === "b" ? 1 : 0;
     let hand = [
         {"pawn": 0, "lance": 0, "knight": 0, "silver": 0, "gold": 0, "bishop": 0, "rook": 0},
