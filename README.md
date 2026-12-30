@@ -16,6 +16,8 @@
   - 禁欲 (`MustNotCapture`)
   - マキシ (`Maxi`)
   - ミニ (`Mini`)
+  - キルケ (`Circe`)
+  - アンチキルケ (`AntiCirce`)
 - 勝利条件の変更 (`winning`)
   どのルールでも`winner`を指定すると条件を満たしたときの勝者を手番に応じて変えられます
   - 詰 (`Mate`、デフォルト `current`)
@@ -29,6 +31,10 @@
   2. 両者とも勝ちの条件を満たしていれば引き分け
   3. 片方のみ条件を満たしていれば満たしている側の勝ち
   4. そうでなければ勝敗は決定しない
+- 移動時の処理の変更 (`in_move`)
+  - Andernach (`Andernach`)
+  - AntiAndernach (`AntiAndernach`)
+  - 全Andernach (`SuperAndernach`)
 # 入力方法
 - 指し手
   USIです。
