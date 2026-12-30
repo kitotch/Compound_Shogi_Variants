@@ -2,8 +2,12 @@
   1664種の変則将棋で遊べます (安X、X面、勝利条件、開始局面、実質同様のルール区別せず)  
   安X、X面を区別することで9x9盤では 10^176オーダーの変則将棋で遊べます (2^577 * 416)  
 ## 1664通りの根拠
-  Mini/Maxi/MustCapture/MustNotCaptureの4つ以下の順列で意味のあるものが13通り、(なし)/Andernach/AntiAndernach/SuperAndernachで4通り、他のルールが5種類で2^5=32通り
-  掛けると 13 * 4 * 32 = 1664 通り
+- Mini/Maxi/MustCapture/MustNotCaptureの4つ以下の順列で
+  - MiniとMaxiを同時に含まない
+  - MustCaptureとMustNotCaptureを同時に含まない
+  ものが13通り
+- (なし)/Andernach/AntiAndernach/SuperAndernachで4通り、他のルールが5種類で2^5=32通り
+- 掛けると 13 * 4 * 32 = 1664 通り
 ## 10^176オーダーの根拠  
   9x9盤で
 - deltaの各要素は-8以上8以下の整数で指定すると意味を成すため289か所
