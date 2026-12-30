@@ -620,7 +620,7 @@ function make_move(board, hand, turn, rule, move) {
         for (const val of rule["in_move"]) {
             switch (val["type"]) {
                 case "Andernach": {
-                    if (capture_flag) {
+                    if (capture_flag && new_board[x][y]["piece"] !== "king") {
                         let new_board1 = structuredClone(new_board);
                         new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
                         if (!has_unmovable_piece_or_nifu(new_board1)) {
@@ -630,7 +630,7 @@ function make_move(board, hand, turn, rule, move) {
                     break;
                 }
                 case "AntiAndernach": {
-                    if (!capture_flag) {
+                    if (!capture_flag && new_board[x][y]["piece"] !== "king") {
                         let new_board1 = structuredClone(new_board);
                         new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
                         if (!has_unmovable_piece_or_nifu(new_board1)) {
@@ -640,10 +640,12 @@ function make_move(board, hand, turn, rule, move) {
                     break;
                 }
                 case "SuperAndernach": {
-                    let new_board1 = structuredClone(new_board);
-                    new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
-                    if (!has_unmovable_piece_or_nifu(new_board1)) {
-                        new_board = structuredClone(new_board1);
+                    if (new_board[x][y]["piece"] !== "king") {
+                        let new_board1 = structuredClone(new_board);
+                        new_board1[x][y]["color"] = 1 - new_board1[x][y]["color"];
+                        if (!has_unmovable_piece_or_nifu(new_board1)) {
+                            new_board = structuredClone(new_board1);
+                        }
                     }
                     break;
                 }
