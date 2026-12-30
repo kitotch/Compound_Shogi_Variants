@@ -2,7 +2,7 @@ const isupper = str => str === str.toUpperCase();
 const alphabet = "abcdefghijklmnopqrstuvwxyz";
 const Tags = ["move_input", "rule_input"];
 
-const all_rules = {"moves": [{"Annan": "delta"}, "Anhoku", "Antouzai", "Anki", {"Taimen": "delta"}, "Haimen", "Kimen", "Taihaimen", "Jujimen", "Madrasi", "MustCapture", "MustNotCapture", "Maxi", "Mini", "Circe", "AntiCirce"], "winning": [{"Mate": "winner"}, {"Stalemate": "winner"}, {"Check": "winner"}, {"N-Check": ["need", "winner", "count"]}, {"Try": ["square", "winner"]}], "in_move": ["Andernach", "AntiAndernach", "SuperAndernach"]};
+const all_rules = {"moves": [{"Annan": "delta"}, "Anhoku", "Antouzai", "Anki", {"Taimen": "delta"}, "Haimen", "Kimen", "Taihaimen", "Jujimen", "Tenkyo", "Madrasi", "MustCapture", "MustNotCapture", "Maxi", "Mini", "Circe", "AntiCirce", "Koko"], "winning": [{"Mate": "winner"}, {"Stalemate": "winner"}, {"Check": "winner"}, {"N-Check": ["need", "winner", "count"]}, {"Try": ["square", "winner"]}], "in_move": ["Andernach", "AntiAndernach", "SuperAndernach"]};
 const startpos = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
 const minishogi_startpos = "rbsgk/4p/5/P4/KGSBR b - 1";
 const annan_startpos = "lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1";
@@ -16,7 +16,7 @@ const SFEN_to_pieces_name = {
 const pieces_name_to_SFEN = {
     "pawn": "P", "lance": "L", "knight": "N", "silver": "S", "gold": "G", "bishop": "B", "rook": "R", "king": "K",
     "promoted_pawn": "+P", "promoted_lance": "+L", "promoted_knight": "+N", "promoted_silver": "+S", "promoted_bishop": "+B", "promoted_rook": "+R",
-    "": " "
+    "": "."
 };
 
 function betza_to_vector_moves(betza_moves) {
@@ -226,10 +226,12 @@ function rider_moves(board, turn, x, y, delta) {
     return moves;
 }
 
-function get_rule_delta(item, turn) {
+function get_rule_delta(item, turn, x, y) {
     let from;
     const opponent = 1 - turn;
+    const both = 2;
     let delta = [];
+    let square_from = [];
     switch (item["type"]) {
         case "Annan":
             from = turn;
@@ -290,13 +292,20 @@ function get_rule_delta(item, turn) {
             from = opponent;
             delta.push([0, 1], [0, -1], [1, 0], [-1, 0]);
             break;
+        case "Tenkyo":
+            from = both;
+            square_from.push([board_size_x - 1 - x, board_size_y - 1 - y]);
+            break;
     }
     if (turn === 0) {
         for (let i = 0; i < delta.length; i++) {
             delta[i] = [delta[i][0] * -1, delta[i][1] * -1];
         }
     }
-    return [from, delta];
+    for (const [dx, dy] of delta) {
+        square_from.push([x + dx, y + dy]);
+    }
+    return [from, square_from];
 }
 
 function can_piece_move(board, hand, turn, x, y, rule) {
@@ -329,12 +338,12 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                 let move_change_flag = true;
                 for (let idx = 0; idx < now_rule["moves"].length; idx++) {
                     let item = now_rule["moves"][idx];
-                    let [from, delta] = get_rule_delta(item, turn);
+                    let [from, delta] = get_rule_delta(item, turn, x, y);
                     for (let idx1 = 0; idx1 < delta.length; idx1++) {
-                        let [dx, dy] = delta[idx1];
-                        if (0 <= x + dx && x + dx < board_size_x && 0 <= y + dy && y + dy < board_size_y && board[x + dx][y + dy]["color"] === from) {
+                        let [x1, y1] = delta[idx1];
+                        if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && (board[x1][y1]["color"] === from || from === 2)) {
                             move_change_flag = false;
-                            const piece = board[x + dx][y + dy]["piece"];
+                            const piece = board[x1][y1]["piece"];
                             if (piece !== "" && can_piece_move(board, hand, turn, x, y, now_rule)) {
                                 for (let idx2 = 0; idx2 < pieces_move[piece]["move"].length; idx2++) {
                                     let move = pieces_move[piece]["move"][idx2];
@@ -376,7 +385,7 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                 let new_moves1 = [];
                 for (const move of moves) {
                     const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
-                    if (is_drop || board[new_x][new_y]["color"] === -1) {
+                    if (is_drop || board[new_x][new_y]["color"] === -1 || board[new_x][new_y]["piece"] === "king") {
                         new_moves1.push(move);
                         continue;
                     }
@@ -388,7 +397,12 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                     } else {
                         nonpromoted_piece = pieces_move[board[new_x][new_y]["piece"]]["non_promotion"];
                     }
-                    for (const [x1, y1] of pieces_startpos[board[new_x][new_y]["color"]][nonpromoted_piece]) {
+                    const piece_startpos = pieces_startpos[board[new_x][new_y]["color"]][nonpromoted_piece];
+                    if (piece_startpos === undefined) {
+                        new_moves1.push(move);
+                        continue;
+                    }
+                    for (const [x1, y1] of piece_startpos) {
                         const dist1 = (new_x - x1) ** 2 + (new_y - y1) ** 2;
                         const flag1 = board[x1][y1]["color"] !== -1;
                         if (flag1) continue;
@@ -454,6 +468,13 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                 break;
             }
         }
+    }
+    if (legal_res) {
+        let legal_moves = [];
+        for (const move of moves) {
+            if (is_legal_move(board, hand, turn, now_rule, move)) legal_moves.push(move);
+        }
+        moves = structuredClone(legal_moves);
     }
     for (const val of now_rule["moves"]) {
         switch (val["type"]) {
@@ -540,14 +561,6 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
                 break;
             }
         }
-    }
-    if (legal_res) {
-        let legal_moves = [];
-        for (const move of moves) {
-            if (is_legal_move(board, hand, turn, now_rule, move)) legal_moves.push(move);
-        }
-        let legal_moves_1 = dedupeObjects(legal_moves);
-        return legal_moves_1;
     }
     let moves_1 = dedupeObjects(moves);
     return moves_1;
@@ -666,9 +679,9 @@ function has_unmovable_piece_or_nifu(board) {
             if ((y === 0 && board[x][y]["color"] === 1 || y === board_size_y - 1 && board[x][y]["color"] === 0) && ["pawn", "lance", "knight"].includes(board[x][y]["piece"])) {
                 let flag = true;
                 for (const item of rule["moves"]) {
-                    let [_, delta] = get_rule_delta(item, board[x][y]["color"]);
-                    for (let [dx, dy] of delta) {
-                        if (0 <= x + dx && x + dx < board_size_x && 0 <= y + dy && y + dy < board_size_y) {
+                    let [_, delta] = get_rule_delta(item, board[x][y]["color"], x, y);
+                    for (let [x1, y1] of delta) {
+                        if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
                             flag = false;
                             break;
                         }
@@ -679,9 +692,9 @@ function has_unmovable_piece_or_nifu(board) {
             if ((y === 1 && board[x][y]["color"] === 1 || y === board_size_y - 2 && board[x][y]["color"] === 0) && board[x][y]["piece"] === "knight") {
                 let flag = true;
                 for (const item of rule["moves"]) {
-                    let [_, delta] = get_rule_delta(item, board[x][y]["color"]);
-                    for (let [dx, dy] of delta) {
-                        if (0 <= x + dx && x + dx < board_size_x && 0 <= y + dy && y + dy < board_size_y) {
+                    let [_, delta] = get_rule_delta(item, board[x][y]["color"], x, y);
+                    for (let [x1, y1] of delta) {
+                        if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
                             flag = false;
                             break;
                         }
@@ -699,10 +712,27 @@ function has_unmovable_piece_or_nifu(board) {
 }
 
 function is_legal_move(board, hand, turn, rule, move) {
+    const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
+    for (const val of rule["moves"]) {
+        switch (val["type"]) {
+            case "Koko": {
+                let flag = true;
+                for (let x = new_x - 1; x < new_x + 2; x++) {
+                    for (let y = new_y - 1; y < new_y + 2; y++) {
+                        if (!(0 <= x && x < board_size_x && 0 <= y && y < board_size_y)) continue;
+                        if (!(old_x === x && old_y === y) && board[x][y]["color"] !== -1) {
+                            flag = false;
+                        }
+                    }
+                }
+                if (flag) return false;
+            }
+        }
+    }
     let [new_board, new_hand, new_turn] = make_move(board, hand, turn, rule, move);
     if (has_unmovable_piece_or_nifu(new_board)) return false;
     const is_check = checkCheck(new_board, new_hand, new_turn, rule);
-    if (rule["winning"].some((item) => (item["type"] == "Mate")) && is_check && move["is_drop"] && move["dropped_piece"] === "pawn") {
+    if (rule["winning"].some((item) => (item["type"] == "Mate")) && is_check && is_drop && dropped_piece === "pawn") {
         const moves = gen_moves(new_board, new_hand, new_turn, rule);
         if (moves.length === 0) {
             return false;
@@ -835,10 +865,10 @@ function decodeSFEN(sfen) {
     for (let j = 0; j < empty_length; j++) {
         board[board.length - 1].push({"piece": "", "color": -1});
     }
-    board_size_x = board.length;
-    board_size_y = board[0].length;
     promote_line = board_size_y / 3 | 0;
     board = board[0].map((_, col) => board.map((row) => row[col])).reverse();
+    board_size_x = board.length;
+    board_size_y = board[0].length;
     let turn = turn_str === "b" ? 1 : 0;
     let hand = [
         {"pawn": 0, "lance": 0, "knight": 0, "silver": 0, "gold": 0, "bishop": 0, "rook": 0},
@@ -894,8 +924,14 @@ function write_board(board, hand, turn) {
         }
         lines.push(line.join(" "));
         lines.push("");
+        line = [" "];
+        for (let x = board_size_x; x >= 1; x--) {
+            line.push(x.toString().padStart(2));
+        }
+        lines.push(line.join(" "));
+        lines.push(" " + "-".repeat(board_size_x * 3 + 1));
         for (let y = 0; y < board_size_y; y++) {
-            let line = [];
+            let line = ["|"];
             for (let x = board_size_x - 1; x >= 0; x--) {
                 let piece = pieces_name_to_SFEN[board[x][y]["piece"]];
                 if (board[x][y]["color"] === 0) {
@@ -904,11 +940,12 @@ function write_board(board, hand, turn) {
                 piece = piece.padStart(2);
                 line.push(piece);
             }
+            line.push("|", `${alphabet[y]}`);
             lines.push(line.join(" "));
         }
+        lines.push(" " + "-".repeat(board_size_x * 3 + 1));
         lines.push("");
-        lines.push("black_hand:");
-        line = [];
+        line = ["black_hand:"];
         for (const [piece, count] of Object.entries(hand[1])) {
             if (count > 0) {
                 if (count == 1) {
