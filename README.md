@@ -98,3 +98,6 @@
     `delete piece <piece_sfen>`
 - ルールのロード  
   `load <rules_json>`
+# その他
+- 利き二歩  
+    現在は利き二歩有効のみ、利き二歩無効は未実装
