@@ -3,6 +3,10 @@ body {
     background-color: #CCC;
 }
 
+details {
+    font-family: Arial, Helvetica, sans-serif;
+}
+
 header {
     color: #222;
     font-size: 20px;
@@ -18,7 +22,15 @@ header {
   flex: 1;
 }
 
+.winner {
+    color: #555;
+    font-size: 12px;
+    white-space: pre;
+}
+
 .board {
+    background-color: #d0d0d0;
+    outline: none;
     color: #555;
     font-size: 16px;
     white-space: pre;
@@ -45,6 +57,13 @@ input[type="text"] {
     color: #777;
     font-size: 12px;
     white-space: pre;
+}
+
+button {
+    border: none;
+    outline: none;
+    background-color: #bbb;
+    color: #555;
 }
 
 footer {
