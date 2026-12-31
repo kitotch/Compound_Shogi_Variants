@@ -6,7 +6,7 @@
   - MiniとMaxiを同時に含まない
   - MustCaptureとMustNotCaptureを同時に含まない
 - (なし)/Andernach/AntiAndernach/SuperAndernachで4通り
-- 他のルールが5種類 (Annan, Taimen, Tenkyo, Madrasi, Circe, AntiCirce, Koko)で2^7通り
+- 他のルールが7種類 (Annan, Taimen, Tenkyo, Madrasi, Circe, AntiCirce, Koko)で2^7通り
 - 掛けると 13 * 4 * 2^7 = 6656 通り
 ## 10^176オーダーの根拠  
   9x9盤で
