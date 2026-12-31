@@ -313,7 +313,7 @@ function can_piece_move(board, hand, turn, x, y, rules) {
         switch (rule["type"]) {
             case "Madrasi": {
                 if (board[x][y]["piece"] === "king") break;
-                const moves = gen_moves(board, hand, 1 - turn, rules, false, {"moves": ["Madrasi"]});
+                const moves = gen_moves(board, hand, 1 - turn, rules, false, {"moves": ["Madrasi"], "winning": [], "in_move": []});
                 for (const move of moves) {
                     if (!move["is_drop"] && board[x][y]["piece"] === board[move["old_x"]][move["old_y"]]["piece"] && x === move["new_x"] && y === move["new_y"]) {
                         return false;
@@ -342,7 +342,7 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                     let [from, delta] = get_rule_delta(item, turn, x, y);
                     for (let idx1 = 0; idx1 < delta.length; idx1++) {
                         let [x1, y1] = delta[idx1];
-                        if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && (board[x1][y1]["color"] === from || from === 2)) {
+                        if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y && (board[x1][y1]["color"] === from || (board[x1][y1]["color"] !== -1 && from === 2))) {
                             move_change_flag = false;
                             const piece = board[x1][y1]["piece"];
                             if (piece !== "" && can_piece_move(board, hand, turn, x, y, now_rule)) {
@@ -405,8 +405,6 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                     }
                     for (const [x1, y1] of piece_startpos) {
                         const dist1 = (new_x - x1) ** 2 + (new_y - y1) ** 2;
-                        const flag1 = board[x1][y1]["color"] !== -1;
-                        if (flag1) continue;
                         if (dist1 < dist) {
                             dist = dist1;
                             near = [[x1, y1]];
@@ -417,6 +415,7 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                     if (near.length !== 0) {
                         let flag = true;
                         for (const xy of near) {
+                            if (board[xy[0]][xy[1]]["color"] !== -1 && !(xy[0] === old_x && xy[1] === old_y)) continue;
                             let move1 = structuredClone(move);
                             move1["other"]["Circe"] = xy;
                             const [new_board, new_hand, new_turn] = make_move(board, hand, turn, now_rule, move1);
@@ -452,11 +451,13 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                     } else {
                         nonpromoted_piece = pieces_move[board[old_x][old_y]["piece"]]["non_promotion"];
                     }
-                    
-                    for (const [x1, y1] of pieces_startpos[board[old_x][old_y]["color"]][nonpromoted_piece]) {
+                    const piece_startpos = pieces_startpos[board[old_x][old_y]["color"]][nonpromoted_piece];
+                    if (piece_startpos === undefined) {
+                        new_moves1.push(move);
+                        continue;
+                    }
+                    for (const [x1, y1] of piece_startpos) {
                         const dist1 = (new_x - x1) ** 2 + (new_y - y1) ** 2;
-                        const flag1 = board[x1][y1]["color"] !== -1 && !(x1 === old_x && y1 === old_y);
-                        if (flag1) continue;
                         if (dist1 < dist) {
                             dist = dist1;
                             near = [[x1, y1]];
@@ -465,10 +466,21 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                         }
                     }
                     if (near.length !== 0) {
+                        let flag = true;
                         for (const xy of near) {
+                            if (board[xy[0]][xy[1]]["color"] !== -1 && !(x1 === old_x && y1 === old_y)) {
+                                continue;
+                            }
                             let move1 = structuredClone(move);
                             move1["other"]["AntiCirce"] = xy;
-                            new_moves1.push(move1);
+                            const [new_board, new_hand, new_turn] = make_move(board, hand, turn, now_rule, move1);
+                            if (!has_unmovable_piece_or_nifu(new_board, now_rule)) {
+                                new_moves1.push(move1);
+                                flag = false;
+                            }
+                        }
+                        if (flag) {
+                            new_moves1.push(move);
                         }
                     } else {
                         new_moves1.push(move);
@@ -593,7 +605,7 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                 if (flag) {
                     let moves1 = [];
                     for (const move of moves) {
-                        if (board[move["new_x"]][move["new_y"]]["color"] === -1) {
+                        if (board[move["new_x"]][move["new_y"]]["color"] === -1 || board[move["new_x"]][move["new_y"]]["piece"] === "king") {
                             moves1.push(move);
                         }
                     }
@@ -863,9 +875,10 @@ function is_game_over(board, hand, rules) {
                     } else {
                         [x, y] = item["square"];
                     }
-                    if (board[x][y]["piece"] === "king" && board[x][y]["color"] === 1) winner[get_winner(turn, item["winner"]) ?? 1] = true;
-                    let [x1, y1] = [board_size_x - 1 - x, board_size_y - 1 - y];
-                    if (board[x1][y1]["piece"] === "king" && board[x1][y1]["color"] === 0) winner[get_winner(turn, item["winner"]) ?? 0] = true;
+                    if (turn === 0) {
+                        [x, y] = [board_size_x - 1 - x, board_size_y - 1 - y];
+                    }
+                    if (board[x][y]["piece"] === "king" && board[x][y]["color"] === turn) winner[get_winner(turn, item["winner"] ?? "current")] = true;
                     break;
                 }
             }
@@ -1189,9 +1202,9 @@ rule_input.addEventListener('keydown', (e) => {
                     const piece_name = rule_in_arr[2];
                     const piece_sfen = rule_in_arr[3];
                     if (piece_sfen.length === 1) {
-                        if (!alphabet.includes(piece_sfen.toLowerCase())) return;
+                        if (!alphabet.toUpperCase().includes(piece_sfen)) return;
                     } else if (piece_sfen.length === 2) {
-                        if (!(piece_sfen[0] === "+" && alphabet.includes(piece_sfen[1].toLowerCase()))) return;
+                        if (!(piece_sfen[0] === "+" && alphabet.toUpperCase().includes(piece_sfen[1]))) return;
                     } else {
                         return;
                     }
@@ -1302,10 +1315,17 @@ rule_input.addEventListener('keydown', (e) => {
             }
             game_set = false;
             winner = undefined;
+            for (const rule of rules["winning"]) {
+                if (rule["type"] === "N-Check") {
+                    rule["count"] = [0, 0];
+                }
+            }
             game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
             history_idx = 0;
         } else if (rule_in_arr[0] === "load") {
             ({board, hand, turn, rules, winner, game_set, board_size_x, board_size_y, promote_line, pieces_startpos, pieces_move, betza_moves, promotion, non_promotion, SFEN_to_pieces_name, pieces_name_to_SFEN} = JSON.parse(rule_in_arr.slice(1).join(" ")));
+            game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
+            history_idx = 0;
         }
         render(board, hand, turn, rules);
         rule_input.value = "";
