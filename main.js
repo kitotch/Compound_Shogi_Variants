@@ -6,14 +6,14 @@ const all_rules = {"moves": [{"Annan": "delta"}, "Anhoku", "Antouzai", "Anki", {
 const startpos = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
 const minishogi_startpos = "rbsgk/4p/5/P4/KGSBR b - 1";
 const annan_startpos = "lnsgkgsnl/1r5b1/p1ppppp1p/1p5p1/9/1P5P1/P1PPPPP1P/1B5R1/LNSGKGSNL b - 1";
-const betza_moves = {"pawn": "fW", "lance": "fR", "knight": "ffN", "silver": "FfW", "gold": "WfF", "bishop": "B", "rook": "R", "king": "WF", "promoted_pawn": "WfF", "promoted_lance": "WfF", "promoted_knight": "WfF", "promoted_silver": "WfF", "promoted_bishop": "BW", "promoted_rook": "RF"};
-const promotion = {"pawn": "promoted_pawn", "lance": "promoted_lance", "knight": "promoted_knight", "silver": "promoted_silver", "bishop": "promoted_bishop", "rook": "promoted_rook"};
-const non_promotion = {"promoted_pawn": "pawn", "promoted_lance": "lance", "promoted_knight": "knight", "promoted_silver": "silver", "promoted_bishop": "bishop", "promoted_rook": "rook"};
-const SFEN_to_pieces_name = {
+let betza_moves = {"pawn": "fW", "lance": "fR", "knight": "ffN", "silver": "FfW", "gold": "WfF", "bishop": "B", "rook": "R", "king": "WF", "promoted_pawn": "WfF", "promoted_lance": "WfF", "promoted_knight": "WfF", "promoted_silver": "WfF", "promoted_bishop": "BW", "promoted_rook": "RF"};
+let promotion = {"pawn": "promoted_pawn", "lance": "promoted_lance", "knight": "promoted_knight", "silver": "promoted_silver", "bishop": "promoted_bishop", "rook": "promoted_rook"};
+let non_promotion = {"promoted_pawn": "pawn", "promoted_lance": "lance", "promoted_knight": "knight", "promoted_silver": "silver", "promoted_bishop": "bishop", "promoted_rook": "rook"};
+let SFEN_to_pieces_name = {
     "P": "pawn", "L": "lance", "N": "knight", "S": "silver", "G": "gold", "B": "bishop", "R": "rook", "K": "king",
     "+P": "promoted_pawn", "+L": "promoted_lance", "+N": "promoted_knight", "+S": "promoted_silver", "+B": "promoted_bishop", "+R": "promoted_rook"
 };
-const pieces_name_to_SFEN = {
+let pieces_name_to_SFEN = {
     "pawn": "P", "lance": "L", "knight": "N", "silver": "S", "gold": "G", "bishop": "B", "rook": "R", "king": "K",
     "promoted_pawn": "+P", "promoted_lance": "+L", "promoted_knight": "+N", "promoted_silver": "+S", "promoted_bishop": "+B", "promoted_rook": "+R",
     "": "."
@@ -666,7 +666,6 @@ function get_pieces_startpos(board) {
     let pieces_startpos = [{}, {}];
     for (let x = 0; x < board_size_x; x++) {
         for (let y = 0; y < board_size_y; y++) {
-            console.log(x, y);
             if (board[x][y]["color"] !== -1) {
                 const [c, p] = [board[x][y]["color"], board[x][y]["piece"]];
                 if (!Object.hasOwn(pieces_startpos[c], p)) {
@@ -892,48 +891,32 @@ function decodeSFEN(sfen) {
     let empty_length = 0;
     for (let i = 0; i < board_str.length; i++) {
         const s = board_str[i];
-        switch (s) {
-            case "/":
-                for (let j = 0; j < empty_length; j++) {
-                    board[board.length - 1].push({"piece": "", "color": -1});
-                }
-                empty_length = 0;
-                board.push([]);
-                break;
-            case "+":
-                promoteFlag = true;
-                break;
-            case "0":
-            case "1":
-            case "2":
-            case "3":
-            case "4":
-            case "5":
-            case "6":
-            case "7":
-            case "8":
-            case "9":
-                empty_length = empty_length * 10 + parseInt(s, 10);
-                break;
-            case "p": case "l": case "n": case "s": case "g": case "b": case "r": case "k":
-            case "P": case "L": case "N": case "S": case "G": case "B": case "R": case "K": {
-                for (let j = 0; j < empty_length; j++) {
-                    board[board.length - 1].push({"piece": "", "color": -1});
-                }
-                empty_length = 0;
-                const color = isupper(s) ? 1 : 0;
-                let piece;
-                if (promoteFlag) {
-                    piece = "+" + s.toUpperCase();
-                } else {
-                    piece = s.toUpperCase();
-                }
-                board[board.length - 1].push({"piece": SFEN_to_pieces_name[piece], "color": color});
-                promoteFlag = false;
-                break;
+        if (s === "/") {
+            for (let j = 0; j < empty_length; j++) {
+                board[board.length - 1].push({"piece": "", "color": -1});
             }
-            default:
-                throw new Error(`your sfen is wrong: ${i}`);
+            empty_length = 0;
+            board.push([]);
+        } else if (s === "+") {
+            promoteFlag = true;
+        } else if ("0123456789".includes(s)) {
+            empty_length = empty_length * 10 + parseInt(s, 10);
+        } else if (Object.hasOwn(SFEN_to_pieces_name, s.toUpperCase())) {
+            for (let j = 0; j < empty_length; j++) {
+                board[board.length - 1].push({"piece": "", "color": -1});
+            }
+            empty_length = 0;
+            const color = isupper(s) ? 1 : 0;
+            let piece;
+            if (promoteFlag) {
+                piece = "+" + s.toUpperCase();
+            } else {
+                piece = s.toUpperCase();
+            }
+            board[board.length - 1].push({"piece": SFEN_to_pieces_name[piece], "color": color});
+            promoteFlag = false;
+        } else {
+            throw new Error(`your sfen is wrong: ${s}`);
         }
     }
     for (let j = 0; j < empty_length; j++) {
@@ -944,35 +927,22 @@ function decodeSFEN(sfen) {
     board_size_y = board[0].length;
     promote_line = board_size_y / 3 | 0;
     let turn = turn_str === "b" ? 1 : 0;
-    let hand = [
-        {"pawn": 0, "lance": 0, "knight": 0, "silver": 0, "gold": 0, "bishop": 0, "rook": 0},
-        {"pawn": 0, "lance": 0, "knight": 0, "silver": 0, "gold": 0, "bishop": 0, "rook": 0}
-    ];
+    let hand = [{}, {}];
+    for (const [key, val] of Object.entries(pieces_name_to_SFEN)) {
+        hand[0][key] = 0;
+        hand[1][key] = 0;
+    }
     if (hand_str !== "-") {
         let pieces_count = 0;
         for (let i = 0; i < hand_str.length; i++) {
             const s = hand_str[i];
-            switch (s) {
-                case "0":
-                case "1":
-                case "2":
-                case "3":
-                case "4":
-                case "5":
-                case "6":
-                case "7":
-                case "8":
-                case "9":
-                    pieces_count = pieces_count * 10 + parseInt(s, 10);
-                    break;
-                case "p": case "l": case "n": case "s": case "g": case "b": case "r":
-                case "P": case "L": case "N": case "S": case "G": case "B": case "R": {
-                    const color = isupper(s) ? 1 : 0;
-                    let piece = s.toUpperCase();
-                    hand[color][SFEN_to_pieces_name[piece]] = pieces_count || 1;
-                    pieces_count = 0;
-                    break;
-                }
+            if ("0123456789".includes(s)) {
+                pieces_count = pieces_count * 10 + parseInt(s, 10);
+            } else if (Object.hasOwn(SFEN_to_pieces_name, s.toUpperCase())) {
+                const color = isupper(s) ? 1 : 0;
+                let piece = s.toUpperCase();
+                hand[color][SFEN_to_pieces_name[piece]] = pieces_count || 1;
+                pieces_count = 0;
             }
         }
     }
@@ -1092,6 +1062,16 @@ function write_info_1() {
     document.getElementById("info_sub").textContent = get_text_info_1(all_rules).join("\n");
 }
 
+function write_info_2() {
+    let lines = [];
+    for (const [piece_name, piece_betza] of Object.entries(betza_moves)) {
+        lines.push(`${piece_name}`);
+        lines.push(`- sfen: ${pieces_name_to_SFEN[piece_name]}`);
+        lines.push(`- betza: ${piece_betza}`);
+    }
+    document.getElementById("info_piece").textContent = lines.join("\n");
+}
+
 function write_winner() {
     let line = "Winner: ";
     if (winner === 1) {
@@ -1110,6 +1090,7 @@ function render(board, hand, turn, rules) {
     write_board(board, hand, turn);
     write_info(board, hand, turn, rules);
     write_info_1();
+    write_info_2();
     write_winner();
 }
 
@@ -1147,7 +1128,7 @@ function get_usi_move(board, hand, turn, rules) {
     return moves_usi;
 }
 
-const pieces_move = betza_to_vector_moves(betza_moves);
+let pieces_move = betza_to_vector_moves(betza_moves);
 let board_size_x = 9;
 let board_size_y = 9;
 let promote_line = board_size_y / 3 | 0;
@@ -1192,51 +1173,96 @@ rule_input.addEventListener('keydown', (e) => {
         if (!rule_in) return;
         const rule_in_arr = rule_in.split(" ");
         if (rule_in_arr[0] === "add") {
-            if (rule_in_arr.length < 3) return;
-            let obj;
-            try {
-                const str = rule_in_arr.slice(2).join(" ");
-                obj = JSON.parse(str);
-            } catch {
-                obj = {"type": rule_in_arr[2]};
-                const str = rule_in_arr.slice(3).join(" ");
-                let now_str = [];
-                let now_arr = [];
-                for (const s of str) {
-                    if (s === "=") {
-                        const arr1 = now_str.join("").split(" ");
-                        const str1 = arr1.slice(0, arr1.length - 1).join(" ");
-                        if (str1.length !== 0) {
-                            now_arr.push(str1);
-                        }
-                        now_arr.push(arr1[arr1.length - 1]);
-                        now_str = [];
+            if (rule_in_arr[1] === "piece") {
+                if (rule_in_arr.length === 5) {
+                    const piece_name = rule_in_arr[2];
+                    const piece_sfen = rule_in_arr[3];
+                    if (piece_sfen.length === 1) {
+                        if (!alphabet.includes(piece_sfen.toLowerCase())) return;
+                    } else if (piece_sfen.length === 2) {
+                        if (!(piece_sfen[0] === "+" && alphabet.includes(piece_sfen[1].toLowerCase()))) return;
                     } else {
-                        now_str.push(s);
+                        return;
+                    }
+                    if (Object.hasOwn(SFEN_to_pieces_name, piece_sfen)) return;
+                    if (Object.hasOwn(pieces_name_to_SFEN, piece_name)) return;
+                    const piece_betza = rule_in_arr[4];
+                    betza_moves[piece_name] = piece_betza;
+                    let new_pieces_move;
+                    try {
+                        new_pieces_move = betza_to_vector_moves(betza_moves);
+                    } catch {
+                        delete betza_moves[piece_name];
+                        throw new Error(`無効なBetzaです: ${piece_betza}`);
+                    }
+                    pieces_move = structuredClone(new_pieces_move);
+                    SFEN_to_pieces_name[piece_sfen] = piece_name;
+                    pieces_name_to_SFEN[piece_name] = piece_sfen;
+                    if (piece_sfen.length === 2) {
+                        promotion[SFEN_to_pieces_name[piece_sfen[1]]] = piece_name;
+                        non_promotion[piece_name] = SFEN_to_pieces_name[piece_sfen[1]];
                     }
                 }
-                const str1 = now_str.join("");
-                if (str1.length !== 0) {
-                    now_arr.push(str1);
+            } else {
+                if (rule_in_arr.length < 3) return;
+                let obj;
+                try {
+                    const str = rule_in_arr.slice(2).join(" ");
+                    obj = JSON.parse(str);
+                } catch {
+                    obj = {"type": rule_in_arr[2]};
+                    const str = rule_in_arr.slice(3).join(" ");
+                    let now_str = [];
+                    let now_arr = [];
+                    for (const s of str) {
+                        if (s === "=") {
+                            const arr1 = now_str.join("").split(" ");
+                            const str1 = arr1.slice(0, arr1.length - 1).join(" ");
+                            if (str1.length !== 0) {
+                                now_arr.push(str1);
+                            }
+                            now_arr.push(arr1[arr1.length - 1]);
+                            now_str = [];
+                        } else {
+                            now_str.push(s);
+                        }
+                    }
+                    const str1 = now_str.join("");
+                    if (str1.length !== 0) {
+                        now_arr.push(str1);
+                    }
+                    for (let i = 0; i < now_arr.length; i+=2) {
+                        obj[now_arr[i]] = JSON.parse(now_arr[i+1]);
+                    }
                 }
-                for (let i = 0; i < now_arr.length; i+=2) {
-                    obj[now_arr[i]] = JSON.parse(now_arr[i+1]);
+                if (obj["type"] === "N-Check" && !Object.hasOwn(obj, "count")) {
+                    obj["count"] = [0, 0];
                 }
-            }
-            if (obj["type"] === "N-Check" && !Object.hasOwn(obj, "count")) {
-                obj["count"] = [0, 0];
-            }
-            if (obj["type"] === "Try" && Object.hasOwn(obj, "square")) {
-                if (/^[1-9][a-z]$/.test(obj["square"])) {
-                    const [s1, s2] = obj["square"];
-                    obj["square"] = [parseInt(s1) - 1, alphabet.indexOf(s2)];
+                if (obj["type"] === "Try" && Object.hasOwn(obj, "square")) {
+                    if (/^[1-9][a-z]$/.test(obj["square"])) {
+                        const [s1, s2] = obj["square"];
+                        obj["square"] = [parseInt(s1) - 1, alphabet.indexOf(s2)];
+                    }
                 }
+                rules[rule_in_arr[1]].push(obj);
             }
-            rules[rule_in_arr[1]].push(obj);
         } else if (rule_in_arr[0] === "delete") {
-            if (rule_in_arr.length < 3) return;
-            if (rule_in_arr[2] < rules[rule_in_arr[1]].length) {
-                rules[rule_in_arr[1]].splice(rule_in_arr[2], 1);
+            if (rule_in_arr[1] === "piece") {
+                const piece_sfen = rule_in_arr[2];
+                const piece_name = SFEN_to_pieces_name[piece_sfen];
+                if (!Object.hasOwn(SFEN_to_pieces_name, piece_sfen)) return;
+                if (Object.hasOwn(non_promotion, piece_name)) {
+                    delete promotion[non_promotion[piece_name]];
+                    delete non_promotion[piece_name];
+                }
+                delete betza_moves[piece_name];
+                delete SFEN_to_pieces_name[piece_sfen];
+                delete pieces_name_to_SFEN[piece_name];
+            } else {
+                if (rule_in_arr.length < 3) return;
+                if (rule_in_arr[2] < rules[rule_in_arr[1]].length) {
+                    rules[rule_in_arr[1]].splice(rule_in_arr[2], 1);
+                }
             }
         } else if (rule_in_arr[0] === "restart") {
             const sfen_in = rule_in_arr.slice(1).join(" ");
