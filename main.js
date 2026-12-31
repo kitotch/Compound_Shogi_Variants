@@ -1133,7 +1133,6 @@ async function copy_rules(states) {
     const jsonStr = JSON.stringify(states, null, 2);
     try {
         await navigator.clipboard.writeText(jsonStr);
-        console.log("rule has been copied");
         document.getElementById("copied").textContent = "copied!";
     } catch (err) {
         console.error("rule could not be copied:", err);
