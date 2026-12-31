@@ -96,3 +96,5 @@
     `add piece <piece_name> <piece_sfen> <piece_betza>`
   - 削除  
     `delete piece <piece_sfen>`
+- ルールのロード  
+  `load <rules_json>`
