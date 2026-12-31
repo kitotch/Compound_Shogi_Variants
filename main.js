@@ -1092,6 +1092,7 @@ function render(board, hand, turn, rules) {
     write_info_1();
     write_info_2();
     write_winner();
+    document.getElementById("copied").textContent = "";
 }
 
 function get_usi_move(board, hand, turn, rules) {
@@ -1126,6 +1127,17 @@ function get_usi_move(board, hand, turn, rules) {
         }
     }
     return moves_usi;
+}
+
+async function copy_rules(states) {
+    const jsonStr = JSON.stringify(states, null, 2);
+    try {
+        await navigator.clipboard.writeText(jsonStr);
+        console.log("rule has been copied");
+        document.getElementById("copied").textContent = "copied!";
+    } catch (err) {
+        console.error("rule could not be copied:", err);
+    }
 }
 
 let pieces_move = betza_to_vector_moves(betza_moves);
@@ -1293,6 +1305,8 @@ rule_input.addEventListener('keydown', (e) => {
             winner = undefined;
             game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
             history_idx = 0;
+        } else if (rule_in_arr[0] === "load") {
+            ({board, hand, turn, rules, winner, game_set, board_size_x, board_size_y, promote_line, pieces_startpos, pieces_move, betza_moves, promotion, non_promotion, SFEN_to_pieces_name, pieces_name_to_SFEN} = JSON.parse(rule_in_arr.slice(1).join(" ")));
         }
         render(board, hand, turn, rules);
         rule_input.value = "";
@@ -1323,3 +1337,23 @@ board_input.addEventListener('keydown', (e) => {
         }
     }
 });
+document.getElementById('copy_rules_btn').addEventListener('click', (e) => (copy_rules(
+    {
+        "board": board,
+        "hand": hand,
+        "turn": turn,
+        "rules": rules,
+        "winner": winner,
+        "game_set": game_set,
+        "board_size_x": board_size_x,
+        "board_size_y": board_size_y,
+        "promote_line": promote_line,
+        "pieces_startpos": pieces_startpos,
+        "pieces_move": pieces_move,
+        "betza_moves": betza_moves,
+        "promotion": promotion,
+        "non_promotion": non_promotion,
+        "SFEN_to_pieces_name": SFEN_to_pieces_name,
+        "pieces_name_to_SFEN": pieces_name_to_SFEN
+    }
+)));
