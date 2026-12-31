@@ -308,11 +308,11 @@ function get_rule_delta(item, turn, x, y) {
     return [from, square_from];
 }
 
-function can_piece_move(board, hand, turn, x, y, rule) {
-    for (const val of rule["moves"]) {
-        switch (val["type"]) {
+function can_piece_move(board, hand, turn, x, y, rules) {
+    for (const rule of rules["moves"]) {
+        switch (rule["type"]) {
             case "Madrasi": {
-                const moves = gen_moves(board, hand, 1 - turn, rule, false, {"moves": ["Madrasi"]});
+                const moves = gen_moves(board, hand, 1 - turn, rules, false, {"moves": ["Madrasi"]});
                 for (const move of moves) {
                     if (!move["is_drop"] && board[x][y]["piece"] === board[move["old_x"]][move["old_y"]]["piece"] && x === move["new_x"] && y === move["new_y"]) {
                         return false;
@@ -325,10 +325,10 @@ function can_piece_move(board, hand, turn, x, y, rule) {
     return true;
 }
 
-function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves": [], "winning": [], "in_move": []}) {
+function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves": [], "winning": [], "in_move": []}) {
     let now_rule = {};
     for (const [key, val] of Object.entries(ignore)) {
-        const Arr1 = rule[key].filter(item => !val.includes(item["type"]));
+        const Arr1 = rules[key].filter(item => !val.includes(item["type"]));
         now_rule[key] = Arr1;
     }
     let moves = [];
@@ -379,8 +379,8 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
             }
         }
     }
-    for (const val of now_rule["moves"]) {
-        switch (val["type"]) {
+    for (const rule of now_rule["moves"]) {
+        switch (rule["type"]) {
             case "Circe": {
                 let new_moves1 = [];
                 for (const move of moves) {
@@ -476,8 +476,8 @@ function gen_moves(board, hand, turn, rule, legal_res = true, ignore = {"moves":
         }
         moves = structuredClone(legal_moves);
     }
-    for (const val of now_rule["moves"]) {
-        switch (val["type"]) {
+    for (const rule of now_rule["moves"]) {
+        switch (rule["type"]) {
             case "MustCapture": {
                 let flag = false;
                 for (const move of moves) {
@@ -593,7 +593,7 @@ function get_pieces_startpos(board) {
     return pieces_startpos;
 }
 
-function make_move(board, hand, turn, rule, move) {
+function make_move(board, hand, turn, rules, move) {
     let new_board = structuredClone(board);
     let new_hand = structuredClone(hand);
     const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
@@ -630,8 +630,8 @@ function make_move(board, hand, turn, rule, move) {
         if (is_promotion) {
             new_board[x][y]["piece"] = pieces_move[new_board[old_x][old_y]["piece"]]["promotion"];
         }
-        for (const val of rule["in_move"]) {
-            switch (val["type"]) {
+        for (const rule of rules["in_move"]) {
+            switch (rule["type"]) {
                 case "Andernach": {
                     if (capture_flag && new_board[x][y]["piece"] !== "king") {
                         let new_board1 = structuredClone(new_board);
@@ -672,13 +672,13 @@ function make_move(board, hand, turn, rule, move) {
     return [new_board, new_hand, new_turn];
 }
 
-function has_unmovable_piece_or_nifu(board) {
+function has_unmovable_piece_or_nifu(board, rules) {
     for (let x = 0; x < board_size_x; x++) {
         let pawn_count = [0, 0];
         for (let y = 0; y < board_size_y; y++) {
             if ((y === 0 && board[x][y]["color"] === 1 || y === board_size_y - 1 && board[x][y]["color"] === 0) && ["pawn", "lance", "knight"].includes(board[x][y]["piece"])) {
                 let flag = true;
-                for (const item of rule["moves"]) {
+                for (const item of rules["moves"]) {
                     let [_, delta] = get_rule_delta(item, board[x][y]["color"], x, y);
                     for (let [x1, y1] of delta) {
                         if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
@@ -691,7 +691,7 @@ function has_unmovable_piece_or_nifu(board) {
             }
             if ((y === 1 && board[x][y]["color"] === 1 || y === board_size_y - 2 && board[x][y]["color"] === 0) && board[x][y]["piece"] === "knight") {
                 let flag = true;
-                for (const item of rule["moves"]) {
+                for (const item of rules["moves"]) {
                     let [_, delta] = get_rule_delta(item, board[x][y]["color"], x, y);
                     for (let [x1, y1] of delta) {
                         if (0 <= x1 && x1 < board_size_x && 0 <= y1 && y1 < board_size_y) {
@@ -711,10 +711,10 @@ function has_unmovable_piece_or_nifu(board) {
     return false;
 }
 
-function is_legal_move(board, hand, turn, rule, move) {
+function is_legal_move(board, hand, turn, rules, move) {
     const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
-    for (const val of rule["moves"]) {
-        switch (val["type"]) {
+    for (const rule of rules["moves"]) {
+        switch (rule["type"]) {
             case "Koko": {
                 let flag = true;
                 for (let x = new_x - 1; x < new_x + 2; x++) {
@@ -729,11 +729,11 @@ function is_legal_move(board, hand, turn, rule, move) {
             }
         }
     }
-    let [new_board, new_hand, new_turn] = make_move(board, hand, turn, rule, move);
+    let [new_board, new_hand, new_turn] = make_move(board, hand, turn, rules, move);
     if (has_unmovable_piece_or_nifu(new_board)) return false;
-    const is_check = checkCheck(new_board, new_hand, new_turn, rule);
-    if (rule["winning"].some((item) => (item["type"] == "Mate")) && is_check && is_drop && dropped_piece === "pawn") {
-        const moves = gen_moves(new_board, new_hand, new_turn, rule);
+    const is_check = checkCheck(new_board, new_hand, new_turn, rules);
+    if (rules["winning"].some((item) => (item["type"] == "Mate")) && is_check && is_drop && dropped_piece === "pawn") {
+        const moves = gen_moves(new_board, new_hand, new_turn, rules);
         if (moves.length === 0) {
             return false;
         }
@@ -741,8 +741,8 @@ function is_legal_move(board, hand, turn, rule, move) {
     return !is_check;
 }
 
-function checkCheck(board, hand, turn, rule) {
-    const moves = gen_moves(board, hand, turn, rule, false);
+function checkCheck(board, hand, turn, rules) {
+    const moves = gen_moves(board, hand, turn, rules, false);
     for (const move of moves) {
         const [new_x, new_y] = [move["new_x"], move["new_y"]];
         if (board[new_x][new_y]["piece"] === "king") return true;
@@ -761,25 +761,25 @@ function get_winner(turn, winner) {
     return;
 }
 
-function is_game_over(board, hand, rule) {
+function is_game_over(board, hand, rules) {
     let winner = [false, false, false];
     for (const turn of [0, 1]) {
-        for (const item of rule["winning"]) {
+        for (const item of rules["winning"]) {
             switch (item["type"]) {
                 case "Mate": {
-                    if (checkCheck(board, hand, turn, rule) && gen_moves(board, hand, 1 - turn, rule).length === 0) winner[get_winner(turn, item["winner"]) ?? turn] = true;
+                    if (checkCheck(board, hand, turn, rules) && gen_moves(board, hand, 1 - turn, rules).length === 0) winner[get_winner(turn, item["winner"]) ?? turn] = true;
                     break;
                 }
                 case "Stalemate": {
-                    if (!checkCheck(board, hand, turn, rule) && gen_moves(board, hand, 1 - turn, rule).length === 0) winner[get_winner(turn, item["winner"]) ?? 2] = true;
+                    if (!checkCheck(board, hand, turn, rules) && gen_moves(board, hand, 1 - turn, rules).length === 0) winner[get_winner(turn, item["winner"]) ?? 2] = true;
                     break;
                 }
                 case "Check": {
-                    if (checkCheck(board, hand, turn, rule)) winner[get_winner(turn, item["winner"]) ?? turn] = true;
+                    if (checkCheck(board, hand, turn, rules)) winner[get_winner(turn, item["winner"]) ?? turn] = true;
                     break;
                 }
                 case "N-Check": {
-                    if (checkCheck(board, hand, turn, rule)) item["count"][turn]++;
+                    if (checkCheck(board, hand, turn, rules)) item["count"][turn]++;
                     if (item["count"][turn] >= item["need"]) winner[get_winner(turn, item["winner"]) ?? turn] = true;
                     break;
                 }
@@ -965,12 +965,12 @@ function write_board(board, hand, turn) {
     document.getElementById("board_main").textContent = output_board(board, hand, turn);
 }
 
-function write_info(board, hand, turn, rule) {
-    let lines = ["rule:"];
-    for (const kind_of_rule of Object.keys(rule)) {
+function write_info(board, hand, turn, rules) {
+    let lines = ["rules:"];
+    for (const kind_of_rule of Object.keys(rules)) {
         lines.push(`  ${kind_of_rule}`);
         let count = 0;
-        for (const rule_ of rule[kind_of_rule]) {
+        for (const rule_ of rules[kind_of_rule]) {
             lines.push(`  ${count}: ${rule_["type"]}`);
             count++;
             for (const rule_detail of Object.keys(rule_)) {
@@ -981,7 +981,7 @@ function write_info(board, hand, turn, rule) {
         }
     }
     lines.push("legal_moves:");
-    for (const move of get_usi_move(board, hand, turn, rule)) {
+    for (const move of get_usi_move(board, hand, turn, rules)) {
         lines.push(`- ${move}`);
     }
     document.getElementById("info_main").textContent = lines.join("\n");
@@ -1032,15 +1032,15 @@ function write_winner() {
     document.getElementById("winner").textContent = line;
 }
 
-function render(board, hand, turn, rule) {
+function render(board, hand, turn, rules) {
     write_board(board, hand, turn);
-    write_info(board, hand, turn, rule);
+    write_info(board, hand, turn, rules);
     write_info_1();
     write_winner();
 }
 
-function get_usi_move(board, hand, turn, rule) {
-    const moves = gen_moves(board, hand, turn, rule);
+function get_usi_move(board, hand, turn, rules) {
+    const moves = gen_moves(board, hand, turn, rules);
     let moves_usi = [];
     for (const move of moves) {
         const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
@@ -1077,14 +1077,14 @@ const pieces_move = betza_to_vector_moves(betza_moves);
 let board_size_x = 9;
 let board_size_y = 9;
 let promote_line = board_size_y / 3 | 0;
-let rule = {"moves": [{"type": "Annan"}], "winning": [{"type": "Mate"}], "in_move": []};
+let rules = {"moves": [{"type": "Annan"}], "winning": [{"type": "Mate"}], "in_move": []};
 let [board, hand, turn, plies, pieces_startpos] = decodeSFEN(annan_startpos);
 let game_set = false;
 let winner;
-let game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
+let game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
 let history_idx = 0;
 
-render(board, hand, turn, rule);
+render(board, hand, turn, rules);
 
 const move_input = document.getElementById('move_input');
 move_input.addEventListener('keydown', (e) => {
@@ -1093,20 +1093,20 @@ move_input.addEventListener('keydown', (e) => {
     if (e.key === "Enter") {
         const move_in = move_input.value.trim();
         if (!move_in) return;
-        const moves = gen_moves(board, hand, turn, rule);
-        let moves_usi = get_usi_move(board, hand, turn, rule);
+        const moves = gen_moves(board, hand, turn, rules);
+        let moves_usi = get_usi_move(board, hand, turn, rules);
         if (moves_usi.includes(move_in)) {
             const move = moves[moves_usi.indexOf(move_in)];
-            [board, hand, turn] = make_move(board, hand, turn, rule, move);
-            winner = is_game_over(board, hand, rule);
+            [board, hand, turn] = make_move(board, hand, turn, rules, move);
+            winner = is_game_over(board, hand, rules);
             if (winner !== undefined) {
                 game_set = true;
             }
             game_history.splice(history_idx + 1);
-            game_history.push({"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)});
+            game_history.push({"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)});
             history_idx++;
         }
-        render(board, hand, turn, rule);
+        render(board, hand, turn, rules);
         move_input.value = "";
     }
 });
@@ -1158,11 +1158,11 @@ rule_input.addEventListener('keydown', (e) => {
                     obj["square"] = [parseInt(s1) - 1, alphabet.indexOf(s2)];
                 }
             }
-            rule[rule_in_arr[1]].push(obj);
+            rules[rule_in_arr[1]].push(obj);
         } else if (rule_in_arr[0] === "delete") {
             if (rule_in_arr.length < 3) return;
-            if (rule_in_arr[2] < rule[rule_in_arr[1]].length) {
-                rule[rule_in_arr[1]].splice(rule_in_arr[2], 1);
+            if (rule_in_arr[2] < rules[rule_in_arr[1]].length) {
+                rules[rule_in_arr[1]].splice(rule_in_arr[2], 1);
             }
         } else if (rule_in_arr[0] === "restart") {
             const sfen_in = rule_in_arr.slice(1).join(" ");
@@ -1185,10 +1185,10 @@ rule_input.addEventListener('keydown', (e) => {
             }
             game_set = false;
             winner = undefined;
-            game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rule": structuredClone(rule), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
+            game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
             history_idx = 0;
         }
-        render(board, hand, turn, rule);
+        render(board, hand, turn, rules);
         rule_input.value = "";
     }
 });
@@ -1200,8 +1200,8 @@ board_input.addEventListener('keydown', (e) => {
             if (history_idx > 0) {
                 history_idx--;
                 const position = structuredClone(game_history[history_idx]);
-                [board, hand, turn, rule, winner, game_set] = [position["board"], position["hand"], position["turn"], position["rule"], position["winner"], position["game_set"]];
-                render(board, hand, turn, rule);
+                ({board, hand, turn, rules, winner, game_set} = position);
+                render(board, hand, turn, rules);
             }
             break;
         }
@@ -1210,8 +1210,8 @@ board_input.addEventListener('keydown', (e) => {
             if (history_idx < game_history.length - 1) {
                 history_idx++;
                 const position = structuredClone(game_history[history_idx]);
-                [board, hand, turn, rule, winner, game_set] = [position["board"], position["hand"], position["turn"], position["rule"], position["winner"], position["game_set"]];
-                render(board, hand, turn, rule);
+                ({board, hand, turn, rules, winner, game_set} = position);
+                render(board, hand, turn, rules);
             }
             break;
         }
