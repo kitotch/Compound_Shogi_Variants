@@ -1188,20 +1188,26 @@ rule_input.addEventListener('keydown', (e) => {
                     if (Object.hasOwn(pieces_name_to_SFEN, piece_name)) return;
                     const piece_betza = rule_in_arr[4];
                     betza_moves[piece_name] = piece_betza;
-                    let new_pieces_move;
-                    try {
-                        new_pieces_move = betza_to_vector_moves(betza_moves);
-                    } catch {
-                        delete betza_moves[piece_name];
-                        throw new Error(`無効なBetzaです: ${piece_betza}`);
-                    }
-                    pieces_move = structuredClone(new_pieces_move);
                     SFEN_to_pieces_name[piece_sfen] = piece_name;
                     pieces_name_to_SFEN[piece_name] = piece_sfen;
                     if (piece_sfen.length === 2) {
                         promotion[SFEN_to_pieces_name[piece_sfen[1]]] = piece_name;
                         non_promotion[piece_name] = SFEN_to_pieces_name[piece_sfen[1]];
                     }
+                    let new_pieces_move;
+                    try {
+                        new_pieces_move = betza_to_vector_moves(betza_moves);
+                    } catch {
+                        delete betza_moves[piece_name];
+                        if (piece_sfen.length === 2) {
+                            delete non_promotion[piece_name];
+                            delete promotion[SFEN_to_pieces_name[piece_sfen[1]]];
+                        }
+                        delete SFEN_to_pieces_name[piece_sfen];
+                        delete pieces_name_to_SFEN[piece_name];
+                        throw new Error(`無効なBetzaです: ${piece_betza}`);
+                    }
+                    pieces_move = structuredClone(new_pieces_move);
                 }
             } else {
                 if (rule_in_arr.length < 3) return;
