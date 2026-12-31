@@ -312,6 +312,7 @@ function can_piece_move(board, hand, turn, x, y, rules) {
     for (const rule of rules["moves"]) {
         switch (rule["type"]) {
             case "Madrasi": {
+                if (board[x][y]["piece"] === "king") break;
                 const moves = gen_moves(board, hand, 1 - turn, rules, false, {"moves": ["Madrasi"]});
                 for (const move of moves) {
                     if (!move["is_drop"] && board[x][y]["piece"] === board[move["old_x"]][move["old_y"]]["piece"] && x === move["new_x"] && y === move["new_y"]) {
@@ -491,7 +492,7 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                         let flag = true;
                         for (const xy of near) {
                             let move1 = structuredClone(move);
-                            move1["other"]["Circe"] = xy;
+                            move1["other"]["PWC"] = xy;
                             const [new_board, new_hand, new_turn] = make_move(board, hand, turn, now_rule, move1);
                             if (!has_unmovable_piece_or_nifu(new_board, now_rule)) {
                                 new_moves1.push(move1);
@@ -520,7 +521,7 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                     if (near.length !== 0) {
                         for (const xy of near) {
                             let move1 = structuredClone(move);
-                            move1["other"]["AntiCirce"] = xy;
+                            move1["other"]["Rifle"] = xy;
                             new_moves1.push(move1);
                         }
                     } else {
@@ -538,6 +539,27 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
             if (is_legal_move(board, hand, turn, now_rule, move)) legal_moves.push(move);
         }
         moves = structuredClone(legal_moves);
+    }
+    for (const rule of rules["moves"]) {
+        switch (rule["type"]) {
+            case "Koko": {
+                let new_moves1 = [];
+                for (const move of moves) {
+                    const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
+                    let flag = false;
+                    for (let x = new_x - 1; x < new_x + 2; x++) {
+                        for (let y = new_y - 1; y < new_y + 2; y++) {
+                            if (!(0 <= x && x < board_size_x && 0 <= y && y < board_size_y)) continue;
+                            if (!((old_x === x && old_y === y) || (new_x === x && new_y === y)) && board[x][y]["color"] !== -1) {
+                                flag = true;
+                            }
+                        }
+                    }
+                    if (flag) new_moves1.push(move);
+                }
+                moves = structuredClone(new_moves1);
+            }
+        }
     }
     for (const rule of now_rule["moves"]) {
         switch (rule["type"]) {
@@ -644,6 +666,7 @@ function get_pieces_startpos(board) {
     let pieces_startpos = [{}, {}];
     for (let x = 0; x < board_size_x; x++) {
         for (let y = 0; y < board_size_y; y++) {
+            console.log(x, y);
             if (board[x][y]["color"] !== -1) {
                 const [c, p] = [board[x][y]["color"], board[x][y]["piece"]];
                 if (!Object.hasOwn(pieces_startpos[c], p)) {
@@ -680,6 +703,9 @@ function make_move(board, hand, turn, rules, move) {
             if (Object.hasOwn(other, "Circe")) {
                 const [x, y] = other["Circe"];
                 new_board[x][y] = {"color": new_board[new_x][new_y]["color"], "piece": captured_piece};
+            } else if (Object.hasOwn(other, "PWC")) {
+                const [x, y] = other["PWC"];
+                new_board[x][y] = structuredClone(new_board[new_x][new_y]);
             } else {
                 new_hand[turn][captured_piece] += 1;
             }
@@ -688,6 +714,8 @@ function make_move(board, hand, turn, rules, move) {
         let x, y;
         if (Object.hasOwn(other, "AntiCirce")) {
             [x, y] = other["AntiCirce"];
+        } else if (Object.hasOwn(other, "Rifle")) {
+            [x, y] = other["Rifle"];
         } else {
             [x, y] = [new_x, new_y];
         }
@@ -775,22 +803,6 @@ function has_unmovable_piece_or_nifu(board, rules) {
 
 function is_legal_move(board, hand, turn, rules, move) {
     const {old_x, old_y, is_drop, new_x, new_y, dropped_piece, is_promotion, other} = move;
-    for (const rule of rules["moves"]) {
-        switch (rule["type"]) {
-            case "Koko": {
-                let flag = true;
-                for (let x = new_x - 1; x < new_x + 2; x++) {
-                    for (let y = new_y - 1; y < new_y + 2; y++) {
-                        if (!(0 <= x && x < board_size_x && 0 <= y && y < board_size_y)) continue;
-                        if (!(old_x === x && old_y === y) && board[x][y]["color"] !== -1) {
-                            flag = false;
-                        }
-                    }
-                }
-                if (flag) return false;
-            }
-        }
-    }
     let [new_board, new_hand, new_turn] = make_move(board, hand, turn, rules, move);
     if (has_unmovable_piece_or_nifu(new_board, rules)) return false;
     const is_check = checkCheck(new_board, new_hand, new_turn, rules);
