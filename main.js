@@ -468,9 +468,7 @@ function gen_moves(board, hand, turn, rules, legal_res = true, ignore = {"moves"
                     if (near.length !== 0) {
                         let flag = true;
                         for (const xy of near) {
-                            if (board[xy[0]][xy[1]]["color"] !== -1 && !(x1 === old_x && y1 === old_y)) {
-                                continue;
-                            }
+                            if (board[xy[0]][xy[1]]["color"] !== -1 && !(xy[0] === old_x && xy[1] === old_y)) continue;
                             let move1 = structuredClone(move);
                             move1["other"]["AntiCirce"] = xy;
                             const [new_board, new_hand, new_turn] = make_move(board, hand, turn, now_rule, move1);
