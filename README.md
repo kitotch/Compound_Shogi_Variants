@@ -34,7 +34,9 @@
   - 取る一手 (`MustCapture`)
   - 禁欲 (`MustNotCapture`)
   - マキシ (`Maxi`)
+    - 厳密には双方マキシ
   - ミニ (`Mini`)
+    - 厳密には双方ミニ
   - キルケ (`Circe`)
   - アンチキルケ (`AntiCirce`)
   - PWC (`PWC`)
