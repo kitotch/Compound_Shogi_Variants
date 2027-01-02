@@ -939,7 +939,8 @@ function decodeSFEN(sfen) {
     promote_line = board_size_y / 3 | 0;
     let turn = turn_str === "b" ? 1 : 0;
     let hand = [{}, {}];
-    for (const [key, val] of Object.entries(pieces_name_to_SFEN)) {
+    for (const key of Object.keys(pieces_name_to_SFEN)) {
+        if (key === "") continue;
         hand[0][key] = 0;
         hand[1][key] = 0;
     }
@@ -960,6 +961,48 @@ function decodeSFEN(sfen) {
     let plies = parseInt(plies_str, 10);
     const pieces_startpos = get_pieces_startpos(board);
     return [board, hand, turn, plies, pieces_startpos];
+}
+
+function encodeSFEN(board, hand, turn, plies) {
+    let board_arr = [];
+    let blank_count = 0;
+    for (let y = 0; y < board_size_y; y++) {
+        board_arr.push("");
+        for (let x = board_size_x - 1; x >= 0; x--) {
+            if (board[x][y]["color"] === -1) {
+                blank_count++;
+            } else {
+                let piece = pieces_name_to_SFEN[board[x][y]["piece"]];
+                if (board[x][y]["color"] === 0) {
+                    piece = piece.toLowerCase();
+                }
+                if (blank_count > 0) {
+                    board_arr[board_arr.length - 1] += blank_count.toString();
+                }
+                blank_count = 0;
+                board_arr[board_arr.length - 1] += piece;
+            }
+        }
+        if (blank_count > 0) {
+            board_arr[board_arr.length - 1] += blank_count.toString();
+        }
+        blank_count = 0;
+    }
+    const board_str = board_arr.join("/");
+    const turn_str = turn === 1 ? "b" : "w";
+    let hand_arr = [];
+    for (const color of [0, 1]) {
+        for (const [key, val] of Object.entries(hand[color])) {
+            if (val === 1) {
+                hand_arr.push(pieces_name_to_SFEN[key]);
+            } else if (val > 1) {
+                hand_arr.push(`${val}${pieces_name_to_SFEN[key]}`);
+            }
+        }
+    }
+    const hand_str = hand_arr.join("") || "-";
+    const plies_str = plies.toString();
+    return `${board_str} ${turn_str} ${hand_str} ${plies_str}`;
 }
 
 function write_board(board, hand, turn) {
@@ -1134,6 +1177,28 @@ function get_usi_move(board, hand, turn, rules) {
                 }
                 move_usi += `/${p}${x + 1}${alphabet[y]}`;
             }
+            if (Object.hasOwn(other, "PWC")) {
+                const [x, y] = other["PWC"];
+                let p = pieces_name_to_SFEN[board[new_x][new_y]["piece"]];
+                if (board[new_x][new_y]["color"] === 0) {
+                    p = p.toLowerCase();
+                }
+                if (is_promotion) {
+                    p = "+" + p;
+                }
+                move_usi += `/${p}${x + 1}${alphabet[y]}`;
+            }
+            if (Object.hasOwn(other, "Rifle")) {
+                const [x, y] = other["Rifle"];
+                let p = pieces_name_to_SFEN[board[old_x][old_y]["piece"]];
+                if (board[old_x][old_y]["color"] === 0) {
+                    p = p.toLowerCase();
+                }
+                if (is_promotion) {
+                    p = "+" + p;
+                }
+                move_usi += `/${p}${x + 1}${alphabet[y]}`;
+            }
             moves_usi.push(move_usi);
         }
     }
@@ -1141,7 +1206,7 @@ function get_usi_move(board, hand, turn, rules) {
 }
 
 async function copy_rules(states) {
-    const jsonStr = JSON.stringify(states, null, 2);
+    const jsonStr = JSON.stringify(states);
     try {
         await navigator.clipboard.writeText(jsonStr);
         document.getElementById("copied").textContent = "copied!";
@@ -1321,7 +1386,9 @@ rule_input.addEventListener('keydown', (e) => {
             game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
             history_idx = 0;
         } else if (rule_in_arr[0] === "load") {
-            ({board, hand, turn, rules, winner, game_set, board_size_x, board_size_y, promote_line, pieces_startpos, pieces_move, betza_moves, promotion, non_promotion, SFEN_to_pieces_name, pieces_name_to_SFEN} = JSON.parse(rule_in_arr.slice(1).join(" ")));
+            let sfen;
+            ({sfen, rules, winner, game_set, pieces_move, betza_moves, promotion, non_promotion, SFEN_to_pieces_name, pieces_name_to_SFEN} = JSON.parse(rule_in_arr.slice(1).join(" ")));
+            [board, hand, turn, plies, pieces_startpos] = decodeSFEN(sfen);
             game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
             history_idx = 0;
         }
@@ -1356,16 +1423,10 @@ board_input.addEventListener('keydown', (e) => {
 });
 document.getElementById('copy_rules_btn').addEventListener('click', (e) => (copy_rules(
     {
-        "board": board,
-        "hand": hand,
-        "turn": turn,
+        "sfen": encodeSFEN(board, hand, turn, 1),
         "rules": rules,
         "winner": winner,
         "game_set": game_set,
-        "board_size_x": board_size_x,
-        "board_size_y": board_size_y,
-        "promote_line": promote_line,
-        "pieces_startpos": pieces_startpos,
         "pieces_move": pieces_move,
         "betza_moves": betza_moves,
         "promotion": promotion,
