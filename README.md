@@ -98,7 +98,7 @@
     `add piece <piece_name> <piece_sfen> <piece_betza>`
   - 削除  
     `delete piece <piece_sfen>`
-- ルールのロード
+- ルールのロード  
   rules_jsonをコピーしたい場合は"Copy rule as JSON"と書かれているボタンをタップしてください。  
   `load <rules_json>`
 # その他
