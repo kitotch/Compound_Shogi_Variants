@@ -1351,6 +1351,7 @@ rule_input.addEventListener('keydown', (e) => {
                 delete betza_moves[piece_name];
                 delete SFEN_to_pieces_name[piece_sfen];
                 delete pieces_name_to_SFEN[piece_name];
+                pieces_move = betza_to_vector_moves(betza_moves);
             } else {
                 if (rule_in_arr.length < 3) return;
                 if (rule_in_arr[2] < rules[rule_in_arr[1]].length) {
@@ -1387,8 +1388,17 @@ rule_input.addEventListener('keydown', (e) => {
             history_idx = 0;
         } else if (rule_in_arr[0] === "load") {
             let sfen;
-            ({sfen, rules, winner, game_set, pieces_move, betza_moves, promotion, non_promotion, SFEN_to_pieces_name, pieces_name_to_SFEN} = JSON.parse(rule_in_arr.slice(1).join(" ")));
+            ({sfen, rules, winner, game_set, betza_moves, promotion, SFEN_to_pieces_name} = JSON.parse(rule_in_arr.slice(1).join(" ")));
             [board, hand, turn, plies, pieces_startpos] = decodeSFEN(sfen);
+            pieces_move = betza_to_vector_moves(betza_moves);
+            non_promotion = {};
+            for (const [key, val] of Object.entries(promotion)) {
+                non_promotion[val] = key;
+            }
+            pieces_name_to_SFEN = {"": "."};
+            for (const [key, val] of Object.entries(SFEN_to_pieces_name)) {
+                pieces_name_to_SFEN[val] = key;
+            }
             game_history = [{"board": structuredClone(board), "hand": structuredClone(hand), "turn": structuredClone(turn), "rules": structuredClone(rules), "winner": structuredClone(winner), "game_set": structuredClone(game_set)}];
             history_idx = 0;
         }
@@ -1427,11 +1437,8 @@ document.getElementById('copy_rules_btn').addEventListener('click', (e) => (copy
         "rules": rules,
         "winner": winner,
         "game_set": game_set,
-        "pieces_move": pieces_move,
         "betza_moves": betza_moves,
         "promotion": promotion,
-        "non_promotion": non_promotion,
-        "SFEN_to_pieces_name": SFEN_to_pieces_name,
-        "pieces_name_to_SFEN": pieces_name_to_SFEN
+        "SFEN_to_pieces_name": SFEN_to_pieces_name
     }
 )));
